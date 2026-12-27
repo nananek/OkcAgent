@@ -2,7 +2,8 @@ plugins {
 	id 'com.android.library'
 }
 
-// Vendored from https://github.com/open-keychain/open-keychain/tree/master/sshauthentication-api (Apache-2.0).
+// Vendored from https://github.com/open-keychain/open-keychain/tree/8d0bd1f8537f/sshauthentication-api
+// (open-keychain/open-keychain main commit 8d0bd1f8537f, 2024-05-16, Apache-2.0).
 // The artifact was only ever published to jcenter, which no longer serves it.
 android {
 	namespace 'org.openintents.ssh.authentication'

@@ -66,7 +66,8 @@ class GpgAgentService : AgentService() {
 			GpgInputWrapper(
 				port,
 				if (args.arguments.isNotEmpty()) args.arguments.last() else "-",
-				inputStat
+				inputStat,
+				noBackupFilesDir
 			).use { input ->
 				val wrappedInput = input.getAutoReopenStream()
 				GpgOutputWrapper(port, args.options["output"] ?: "-").use { output ->
@@ -169,7 +170,12 @@ class GpgAgentService : AgentService() {
 								if (args.options.containsKey("verify") && args.arguments.size > 1) {
 									reqIntent.putExtra(
 										EXTRA_DETACHED_SIGNATURE,
-										GpgInputWrapper(port, args.arguments[0], null).use { it.readBytes() }
+										GpgInputWrapper(
+											port,
+											args.arguments[0],
+											null,
+											noBackupFilesDir
+										).use { it.readBytes() }
 									)
 								}
 								val apiOutput = if (args.options.containsKey("decrypt")) output else null
@@ -241,12 +247,26 @@ class GpgAgentService : AgentService() {
 		}
 	}
 
+	private fun cleanupStaleInputFiles() {
+		noBackupFilesDir.listFiles { file -> file.name.startsWith("gpg-input-") }?.forEach { file ->
+			if (!file.delete()) {
+				Log.w(LOG_TAG, "Failed to delete stale GPG input file: ${file.name}")
+			}
+		}
+	}
+
 	override fun onCreate() {
 		super.onCreate()
+		cleanupStaleInputFiles()
 		startForeground(
 			R.string.notification_gpg_title,
 			R.string.notification_gpg_content,
 			R.integer.notification_id_gpg
 		)
+	}
+
+	override fun onDestroy() {
+		super.onDestroy()
+		cleanupStaleInputFiles()
 	}
 }

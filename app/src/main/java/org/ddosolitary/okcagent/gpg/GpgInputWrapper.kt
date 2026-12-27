@@ -12,10 +12,12 @@ import java.util.concurrent.locks.ReentrantLock
 class GpgInputWrapper(
 	private val port: Int,
 	private val path: String,
-	private val stat: AgentService.StreamStatus?
+	private val stat: AgentService.StreamStatus?,
+	private val tempDir: File
 ) : InputStream() {
 	private val tmpFileDelegate = lazy {
-		File.createTempFile("gpg-input-", null).apply { deleteOnExit() }
+		tempDir.mkdirs()
+		File.createTempFile("gpg-input-", null, tempDir).apply { deleteOnExit() }
 	}
 	private val tmpFile by tmpFileDelegate
 	private val streamDelegate = lazy {

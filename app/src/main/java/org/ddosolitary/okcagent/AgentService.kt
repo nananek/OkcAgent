@@ -55,61 +55,61 @@ abstract class AgentService : Service() {
 	protected fun callApi(executeApi: (Intent) -> Intent?, req: Intent, port: Int, stat: StreamStatus?): Intent? {
 		var reqIntent = req
 		while (true) {
-			synchronized(lockObj) {
-				val resIntent = executeApi(reqIntent)!!
-				stat?.exception?.let { throw it }
-				when (resIntent.getIntExtra(EXTRA_RESULT_CODE, RESULT_CODE_ERROR)) {
-					RESULT_CODE_SUCCESS -> return resIntent
-					RESULT_CODE_USER_INTERACTION_REQUIRED -> {
-						val runnerIntent = Intent(this, IntentRunnerActivity::class.java).apply {
-							action = IntentRunnerActivity.ACTION_RUN_PENDING_INTENT
-							flags = Intent.FLAG_ACTIVITY_NEW_TASK
-							putExtra(
-								IntentRunnerActivity.EXTRA_API_INTENT,
-								IntentCompat.getParcelableExtra(resIntent, EXTRA_PENDING_INTENT, PendingIntent::class.java)
-							)
-							putExtra(
-								IntentRunnerActivity.EXTRA_CALLBACK_INTENT,
-								Intent(this@AgentService, this@AgentService.javaClass).apply {
-									action = ACTION_RESULT_CALLBACK
-									putExtra(EXTRA_PROXY_PORT, port)
-								}
-							)
-						}
-						if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-							val pi = PendingIntent.getActivity(
-								this,
-								port,
-								runnerIntent,
-								PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-							)
-							val notification = NotificationCompat.Builder(this, getString(R.string.channel_id_auth))
-								.setPriority(NotificationCompat.PRIORITY_HIGH)
-								.setSmallIcon(R.drawable.ic_key)
-								.setContentTitle(getString(R.string.notification_auth_title))
-								.setContentText(getString(R.string.notification_auth_content))
-								.setStyle(
-									NotificationCompat.BigTextStyle().bigText(
-										getString(R.string.notification_auth_content)
-									)
+			val resIntent = synchronized(lockObj) {
+				executeApi(reqIntent)!!
+			}
+			stat?.exception?.let { throw it }
+			when (resIntent.getIntExtra(EXTRA_RESULT_CODE, RESULT_CODE_ERROR)) {
+				RESULT_CODE_SUCCESS -> return resIntent
+				RESULT_CODE_USER_INTERACTION_REQUIRED -> {
+					val runnerIntent = Intent(this, IntentRunnerActivity::class.java).apply {
+						action = IntentRunnerActivity.ACTION_RUN_PENDING_INTENT
+						flags = Intent.FLAG_ACTIVITY_NEW_TASK
+						putExtra(
+							IntentRunnerActivity.EXTRA_API_INTENT,
+							IntentCompat.getParcelableExtra(resIntent, EXTRA_PENDING_INTENT, PendingIntent::class.java)
+						)
+						putExtra(
+							IntentRunnerActivity.EXTRA_CALLBACK_INTENT,
+							Intent(this@AgentService, this@AgentService.javaClass).apply {
+								action = ACTION_RESULT_CALLBACK
+								putExtra(EXTRA_PROXY_PORT, port)
+							}
+						)
+					}
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+						val pi = PendingIntent.getActivity(
+							this,
+							port,
+							runnerIntent,
+							PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+						)
+						val notification = NotificationCompat.Builder(this, getString(R.string.channel_id_auth))
+							.setPriority(NotificationCompat.PRIORITY_HIGH)
+							.setSmallIcon(R.drawable.ic_key)
+							.setContentTitle(getString(R.string.notification_auth_title))
+							.setContentText(getString(R.string.notification_auth_content))
+							.setStyle(
+								NotificationCompat.BigTextStyle().bigText(
+									getString(R.string.notification_auth_content)
 								)
-								.setAutoCancel(true)
-								.setOngoing(true)
-								.setContentIntent(pi)
-								.build()
-							(getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(
-								port,
-								notification
 							)
-						} else {
-							startActivity(runnerIntent)
-						}
-						reqIntent = threadMap[port]!!.queue.take().intent ?: return null
+							.setAutoCancel(true)
+							.setOngoing(true)
+							.setContentIntent(pi)
+							.build()
+						(getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(
+							port,
+							notification
+						)
+					} else {
+						startActivity(runnerIntent)
 					}
-					RESULT_CODE_ERROR -> {
-						showError(this, getErrorMessage(resIntent) ?: getString(R.string.error_api))
-						return null
-					}
+					reqIntent = threadMap[port]!!.queue.take().intent ?: return null
+				}
+				RESULT_CODE_ERROR -> {
+					showError(this, getErrorMessage(resIntent) ?: getString(R.string.error_api))
+					return null
 				}
 			}
 		}

@@ -2,7 +2,8 @@ plugins {
 	id 'com.android.library'
 }
 
-// Vendored from https://github.com/open-keychain/openpgp-api (Apache-2.0).
+// Vendored from https://github.com/open-keychain/openpgp-api/tree/f91db6be300e
+// (open-keychain/openpgp-api master commit f91db6be300e, 2024-01-11, Apache-2.0).
 // The artifact was only ever published to jcenter, which no longer serves it.
 android {
 	namespace 'org.openintents.openpgp'

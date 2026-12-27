@@ -3,8 +3,10 @@ package org.ddosolitary.okcagent
 import android.app.Activity
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -47,6 +49,31 @@ fun showError(context: Context, msg: String) {
 }
 
 fun showError(context: Context, resId: Int) = showError(context, context.getString(resId))
+
+/**
+ * On Android 14+, verifies that a broadcast came from the Termux package. Older releases cannot
+ * identify the sender of an exported broadcast receiver, so this check is skipped there.
+ */
+fun isTrustedTermuxSender(context: Context, receiver: BroadcastReceiver): Boolean {
+	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+	val termuxUid = try {
+		context.packageManager.getPackageUid(TermuxSetup.PACKAGE, 0)
+	} catch (_: PackageManager.NameNotFoundException) {
+		Log.w("OkcAgent", "Rejecting broadcast because ${TermuxSetup.PACKAGE} is not installed")
+		return false
+	}
+	val sentFromUid = receiver.sentFromUid
+	val sentFromPackage = receiver.sentFromPackage
+	if (sentFromUid != termuxUid || sentFromPackage != TermuxSetup.PACKAGE) {
+		Log.w(
+			"OkcAgent",
+			"Rejecting broadcast from package=$sentFromPackage uid=$sentFromUid " +
+				"(expected ${TermuxSetup.PACKAGE} uid=$termuxUid)"
+		)
+		return false
+	}
+	return true
+}
 
 /**
  * Starts an agent service in the foreground. Since Android 12 this may be refused when the app
