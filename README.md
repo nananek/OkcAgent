@@ -97,7 +97,7 @@ The workflow does not enable or reconfigure GitHub Pages automatically. Set it u
 
 The workflow pins all GitHub Actions to commit SHAs and installs the fixed `fdroidserver==2.4.6` via pip (using `--break-system-packages` on `ubuntu-latest`) instead of the unversioned `apt` package.
 
-All signing secrets must be stored as **environment secrets** for the `release` environment (not as repository secrets). Configure the following secrets:
+All signing secrets must be stored as **environment secrets** for the `release` environment (not as repository secrets). `FDROID_KEY_ALIAS` is used as fdroidserver's `repo_keyalias` (the signing key alias in the F-Droid keystore). Configure the following secrets:
 
 | Secret | Purpose |
 | --- | --- |
