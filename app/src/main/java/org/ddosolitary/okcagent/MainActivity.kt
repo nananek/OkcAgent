@@ -25,7 +25,6 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.IntentCompat
 import androidx.core.net.toUri
-import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -223,26 +222,7 @@ class MainActivity : AppCompatActivity() {
 			textGpg.text = getString(R.string.text_has_gpg_key).format(gpgKeyId)
 		}
 
-		val settingsPref = PreferenceManager.getDefaultSharedPreferences(this)
-		if (!settingsPref.contains(getString(R.string.key_error_reporting))) {
-			MaterialAlertDialogBuilder(this)
-				.setTitle(R.string.text_error_reporting)
-				.setMessage(R.string.text_error_reporting_message)
-				.setPositiveButton(R.string.button_yes) { _, _ ->
-					settingsPref.edit().run {
-						putBoolean(getString(R.string.key_error_reporting), true)
-						apply()
-					}
-				}
-				.setNegativeButton(R.string.button_no) { _, _ ->
-					settingsPref.edit().run {
-						putBoolean(getString(R.string.key_error_reporting), false)
-						apply()
-					}
-				}
-				.setOnDismissListener { requestNotificationPermission() }
-				.show()
-		} else if (savedInstanceState == null) {
+		if (savedInstanceState == null) {
 			requestNotificationPermission()
 		}
 	}
@@ -306,18 +286,6 @@ class MainActivity : AppCompatActivity() {
 		} catch (_: ActivityNotFoundException) {
 			startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, "package:$packageName".toUri()))
 		}
-	}
-
-	override fun onCreateOptionsMenu(menu: Menu): Boolean {
-		menuInflater.inflate(R.menu.menu_main, menu)
-		return true
-	}
-
-	override fun onOptionsItemSelected(item: MenuItem): Boolean {
-		when (item.itemId) {
-			R.id.item_settings -> startActivity(Intent(this, SettingsActivity::class.java))
-		}
-		return true
 	}
 
 	override fun onResume() {
