@@ -87,6 +87,10 @@ async fn run(listener: StdUnixListener, logger: Logger) -> Result {
 		}
 	};
 
+	// tokio's from_std does not change the blocking mode. A blocking UnixListener
+	// makes accept() stall the runtime task that drives the listener, which also
+	// starves per-connection timeouts and TCP accept futures.
+	listener.set_nonblocking(true)?;
 	let listener = UnixListener::from_std(listener)?;
 
 	let counter = AtomicU64::new(0);

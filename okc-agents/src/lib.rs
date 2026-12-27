@@ -64,8 +64,13 @@ pub mod utils {
 	}
 
 	pub fn spawn_am_broadcast(args: &[&str], logger: &Logger) -> std::io::Result<()> {
+		// Termux's am wrapper pumps STDIN_FILENO in a background thread. Null it
+		// so that the wrapper does not consume the agent's stdin or keep its
+		// pump thread alive, and keep the wait detached so a slow am cannot
+		// block the runtime.
 		let mut child = match Command::new("am")
 			.args(args)
+			.stdin(Stdio::null())
 			.stdout(Stdio::null())
 			.stderr(Stdio::null())
 			.spawn()

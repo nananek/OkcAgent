@@ -42,8 +42,8 @@ object TermuxSetup {
 					exit 1
 					;;
 			esac
-			pkgfile="${'$'}PREFIX/tmp/okc-agents-0.2.1-${'$'}arch.tar.gz"
-			curl -fsSL "https://nananek.github.io/OkcAgent/pkg/okc-agents-0.2.1-${'$'}arch.tar.gz" -o "${'$'}pkgfile"
+			pkgfile="${'$'}PREFIX/tmp/okc-agents-0.2.2-${'$'}arch.tar.gz"
+			curl -fsSL "https://nananek.github.io/OkcAgent/pkg/okc-agents-0.2.2-${'$'}arch.tar.gz" -o "${'$'}pkgfile"
 			tar -xzf "${'$'}pkgfile" -C "${'$'}PREFIX/bin"
 			chmod 755 "${'$'}PREFIX/bin/okc-ssh-agent" "${'$'}PREFIX/bin/okc-gpg"
 			rm -f "${'$'}pkgfile"
