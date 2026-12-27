@@ -74,7 +74,7 @@ This app is available in Play Store at the price of $1. I didn't intend to make 
 
 ## Security notes
 
-- The `SshProxyReceiver` and `GpgProxyReceiver` broadcast receivers are exported so that Termux can request agent operations. On Android 14 (API 34) and later, the app verifies that the broadcast was sent by the `com.termux` package and its UID, and silently ignores requests from other apps. On Android 13 and earlier, Android cannot report the sender of an exported broadcast, so any locally installed app can send these broadcasts to the receivers. This is a residual risk of running on API < 34; prefer Android 14+ and avoid installing untrusted apps.
+- The `SshProxyReceiver` and `GpgProxyReceiver` broadcast receivers are exported so that Termux can request agent operations. On Android 14 (API 34) and later, sender identity (`getSentFromUid()` / `getSentFromPackage()`) is only available if the sender opts into `shareIdentity` via `BroadcastOptions`; apps that share a non-Termux identity are rejected. However, `am broadcast` used by `okc-ssh-agent`/`okc-gpg` does not opt in, so those broadcasts arrive without sender identity and are allowed for compatibility. On Android 13 and earlier, Android cannot report the sender of an exported broadcast either. Sender verification is therefore only partial; full authentication requires adding a token to `okc-agents`.
 - Requests must include the protocol version extra (`EXTRA_SSH_PROTO_VER` for SSH, `EXTRA_GPG_PROTO_VER` for GPG); requests without it are ignored.
 - Android Auto Backup is disabled (`android:allowBackup="false"`), and temporary GPG input files are kept under the app's `noBackupFilesDir` and cleaned up on service startup and shutdown.
 
