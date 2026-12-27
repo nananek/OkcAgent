@@ -57,7 +57,13 @@ class SshAgentService : AgentService() {
 					publicKeys.add(info)
 				}
 				while (true) {
-					val req = SshAgentMessage.readFromStream(input) ?: break
+					val req = try {
+						SshAgentMessage.readFromStream(input)
+					} catch (e: SshAgentMessage.InvalidMessageException) {
+						Log.w(LOG_TAG, e.message ?: "Invalid SSH agent message")
+						SshAgentMessage(SshAgentMessage.SSH_AGENT_FAILURE, null).writeToStream(output)
+						break
+					} ?: break
 					val resMsg = when (req.type) {
 						SshAgentMessage.SSH_AGENTC_REQUEST_IDENTITIES -> {
 							SshAgentMessage(
@@ -66,7 +72,13 @@ class SshAgentService : AgentService() {
 							)
 						}
 						SshAgentMessage.SSH_AGENTC_SIGN_REQUEST -> {
-							val signReq = SshSignRequest(req.contents!!)
+							val signReq = try {
+								SshSignRequest(req.contents ?: throw IllegalArgumentException("Missing sign request body"))
+							} catch (e: IllegalArgumentException) {
+								Log.w(LOG_TAG, "Malformed SSH_AGENTC_SIGN_REQUEST: ${e.message}")
+								SshAgentMessage(SshAgentMessage.SSH_AGENT_FAILURE, null).writeToStream(output)
+								return
+							}
 							val keyId = keys[publicKeys.indexOfFirst { it.publicKey contentEquals signReq.keyBlob }].id
 							val resIntent = callApi(
 								executeApi,

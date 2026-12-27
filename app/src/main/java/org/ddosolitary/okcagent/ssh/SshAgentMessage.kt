@@ -2,24 +2,31 @@ package org.ddosolitary.okcagent.ssh
 
 import org.ddosolitary.okcagent.readExact
 import java.io.EOFException
+import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 
 class SshAgentMessage(val type: UByte, val contents: ByteArray?) {
+	class InvalidMessageException(message: String) : IOException(message)
+
 	companion object {
 		const val SSH_AGENT_FAILURE: UByte = 5u
 		const val SSH_AGENTC_REQUEST_IDENTITIES: UByte = 11u
 		const val SSH_AGENT_IDENTITIES_ANSWER: UByte = 12u
 		const val SSH_AGENTC_SIGN_REQUEST: UByte = 13u
 		const val SSH_AGENT_SIGN_RESPONSE: UByte = 14u
+		const val MAX_MESSAGE_LENGTH = 1024 * 1024
 
 		@Suppress("UsePropertyAccessSyntax")
 		fun readFromStream(stream: InputStream): SshAgentMessage? {
 			val len = ByteBuffer.wrap(readExact(stream, Int.SIZE_BYTES) ?: return null).apply {
 				order(ByteOrder.BIG_ENDIAN)
 			}.getInt()
+			if (len < 1 || len > MAX_MESSAGE_LENGTH) {
+				throw InvalidMessageException("Invalid SSH agent message length: $len")
+			}
 			val type = when (val x = stream.read()) {
 				-1 -> throw EOFException()
 				else -> x.toUByte()

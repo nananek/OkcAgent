@@ -72,21 +72,32 @@ eval $(okc-ssh-agent)
 
 This app is available in Play Store at the price of $1. I didn't intend to make profit from this project and simply consider it as a way of donation. If you don't want to pay, you can always download the dev releases for free using the links mentioned above, or even build the app from its source code. However, please note that the APK files from these two sources are signed with different keys, which means that you have to uninstall the existing app first if you want to switch between them.
 
+## Security notes
+
+- The `SshProxyReceiver` and `GpgProxyReceiver` broadcast receivers are exported so that Termux can request agent operations. On Android 14 (API 34) and later, the app verifies that the broadcast was sent by the `com.termux` package and its UID, and silently ignores requests from other apps. On Android 13 and earlier, Android cannot report the sender of an exported broadcast, so any locally installed app can send these broadcasts to the receivers. This is a residual risk of running on API < 34; prefer Android 14+ and avoid installing untrusted apps.
+- Requests must include the protocol version extra (`EXTRA_SSH_PROTO_VER` for SSH, `EXTRA_GPG_PROTO_VER` for GPG); requests without it are ignored.
+- Android Auto Backup is disabled (`android:allowBackup="false"`), and temporary GPG input files are kept under the app's `noBackupFilesDir` and cleaned up on service startup and shutdown.
+
 ## Self-hosted F-Droid repository
 
-The workflow runs when a GitHub Release is published (not on tag push). For example, create a Release with:
+The workflow runs when a GitHub Release is published (not on tag push). Release tags must start with `v` followed by a digit (matching `^v[0-9]`); other tags fail the release job. For example, create a Release with:
 
 ```bash
-gh release create v0.3.1 --generate-notes
+gh release create v0.3.2 --generate-notes
 ```
 
-On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository at the site root. The F-Droid client repository URL is:
+On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release as `OkcAgent.apk`, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository at the site root. The F-Droid client repository URL is:
 
 <https://nananek.github.io/OkcAgent/>
 
-GitHub Pages must be configured with the source set to "GitHub Actions" (not a branch). The workflow runs `actions/configure-pages` with enablement enabled, so Pages can also be enabled automatically if the token has permission to do so.
+The workflow does not enable or reconfigure GitHub Pages automatically. Set it up manually once:
 
-To enable publishing, configure the following repository secrets:
+1. Open **Settings → Pages** and set **Source** to **GitHub Actions** (not a branch).
+2. Make sure a legacy `gh-pages` branch is not left behind serving an old index.
+
+The workflow pins all GitHub Actions to commit SHAs and installs the fixed `fdroidserver==2.4.6` via pip (using `--break-system-packages` on `ubuntu-latest`) instead of the unversioned `apt` package.
+
+All signing secrets must be stored as **environment secrets** for the `release` environment (not as repository secrets). Configure the following secrets:
 
 | Secret | Purpose |
 | --- | --- |
@@ -99,4 +110,9 @@ To enable publishing, configure the following repository secrets:
 | `FDROID_KEY_ALIAS` | Key alias in the F-Droid keystore |
 | `FDROID_KEY_PASSWORD` | Key password for the F-Droid key |
 
-In the repository settings, set GitHub Pages source to "GitHub Actions". F-Droid metadata and signing configuration are stored in [`fdroid/`](fdroid/); the keystores and passwords are only restored from the secrets at CI time.
+Then configure protection for both the `release` and `github-pages` environments:
+
+- Enable **Required reviewers** (at least one reviewer).
+- Under **Deployment branches and tags**, allow only the `master` branch and tags matching `v*`.
+
+The release and F-Droid generation jobs use the `release` environment and its secrets; the Pages deploy job uses the `github-pages` environment and has no signing secrets. F-Droid metadata and signing configuration are stored in [`fdroid/`](fdroid/); keystores and passwords are only restored from the secrets at CI time, created with `umask 077` / `chmod 600`, and removed when the step exits.
