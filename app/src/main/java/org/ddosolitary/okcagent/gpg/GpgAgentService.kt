@@ -5,7 +5,6 @@ import android.content.Intent
 import android.util.Base64
 import android.util.Log
 import androidx.core.content.IntentCompat
-import com.bugsnag.android.Bugsnag
 import org.ddosolitary.okcagent.AgentService
 import org.ddosolitary.okcagent.R
 import org.ddosolitary.okcagent.showError
@@ -221,7 +220,6 @@ class GpgAgentService : AgentService() {
 				}
 			}
 		} catch (e: Exception) {
-			Bugsnag.notify(e)
 			Log.e(LOG_TAG, Log.getStackTraceString(e))
 			success = false
 			try {

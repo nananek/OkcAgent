@@ -26,6 +26,7 @@ This project consists of two components: the OkcAgent app, and command line util
 
 - Stable releases
   - [GitHub Releases](https://github.com/DDoSolitary/OkcAgent/releases)
+  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/repo) (add this URL in the F-Droid client)
   - [F-Droid](https://f-droid.org/packages/org.ddosolitary.okcagent/)
   - <del>[Google Play Store](https://play.google.com/store/apps/details?id=org.ddosolitary.okcagent)</del>  
     The app has been removed from Play Store because Google requires a privacy policy and I don't know how to create one. Any help is welcome.
@@ -71,6 +72,23 @@ eval $(okc-ssh-agent)
 
 This app is available in Play Store at the price of $1. I didn't intend to make profit from this project and simply consider it as a way of donation. If you don't want to pay, you can always download the dev releases for free using the links mentioned above, or even build the app from its source code. However, please note that the APK files from these two sources are signed with different keys, which means that you have to uninstall the existing app first if you want to switch between them.
 
-This app uses [Bugsnag](https://www.bugsnag.com/) for error reporting.
+## Self-hosted F-Droid repository
 
-[![](https://i.ibb.co/PQy8pkK/bugsnag.png)](https://www.bugsnag.com/)
+On every `v*` tag push, the CI builds the signed release APK, publishes it as a GitHub Release, and generates a self-hosted F-Droid repository (signed index and APKs) that is pushed to the `gh-pages` branch. The F-Droid client repository URL is:
+
+<https://nananek.github.io/OkcAgent/repo>
+
+To enable publishing, configure the following repository secrets:
+
+| Secret | Purpose |
+| --- | --- |
+| `OKC_KEYSTORE_BASE64` | Base64-encoded keystore used to sign the release APK |
+| `OKC_KEYSTORE_PASSWORD` | Password for the release keystore |
+| `OKC_KEY_ALIAS` | Key alias in the release keystore |
+| `OKC_KEY_PASSWORD` | Key password for the release key |
+| `FDROID_KEYSTORE_BASE64` | Base64-encoded keystore used to sign the F-Droid index |
+| `FDROID_KEYSTORE_PASSWORD` | Password for the F-Droid keystore |
+| `FDROID_KEY_ALIAS` | Key alias in the F-Droid keystore |
+| `FDROID_KEY_PASSWORD` | Key password for the F-Droid key |
+
+Also enable GitHub Pages in the repository settings with "Deploy from a branch", selecting the `gh-pages` branch and the `/ (root)` directory. The workflow creates the `gh-pages` branch on first run if it does not exist. F-Droid metadata and signing configuration are stored in [`fdroid/`](fdroid/); the keystores and passwords are only restored from the secrets at CI time.

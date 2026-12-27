@@ -1,0 +1,20 @@
+Categories:
+  - Security
+License: MIT
+AuthorName: DDoSolitary
+WebSite: https://github.com/nananek/OkcAgent
+SourceCode: https://github.com/nananek/OkcAgent
+IssueTracker: https://github.com/nananek/OkcAgent/issues
+Name: OkcAgent
+Summary: Make OpenKeychain available in your Termux shell
+Description: |
+  OkcAgent acts as a bridge/proxy between Termux and OpenKeychain, enabling
+  crypto operations in Termux with keys stored in OpenKeychain, such as
+  authenticating SSH connections and signing, verifying, encrypting, or
+  decrypting messages.
+RepoType: git
+Repo: https://github.com/nananek/OkcAgent
+AutoUpdateMode: None
+UpdateCheckMode: None
+CurrentVersion: 0.3.1
+CurrentVersionCode: 8
