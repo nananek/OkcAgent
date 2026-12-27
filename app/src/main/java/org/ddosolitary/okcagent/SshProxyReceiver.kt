@@ -14,7 +14,10 @@ class SshProxyReceiver : BroadcastReceiver() {
 	}
 
 	override fun onReceive(context: Context, intent: Intent) {
-		if (!isTrustedTermuxSender(context, this)) return
+		if (!AuthToken.verify(context, intent.getStringExtra(AuthToken.EXTRA_TOKEN))) {
+			Log.w(LOG_TAG, "Ignoring broadcast with missing or invalid token")
+			return
+		}
 		if (!intent.hasExtra(EXTRA_SSH_PROTO_VER)) {
 			Log.w(LOG_TAG, "Ignoring broadcast without $EXTRA_SSH_PROTO_VER")
 			return

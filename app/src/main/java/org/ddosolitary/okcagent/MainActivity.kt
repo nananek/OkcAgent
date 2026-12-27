@@ -341,7 +341,7 @@ class MainActivity : AppCompatActivity() {
 	fun setupTermux(@Suppress("UNUSED_PARAMETER") view: View) {
 		MaterialAlertDialogBuilder(this)
 			.setTitle(R.string.button_termux_setup)
-			.setMessage(getString(R.string.text_termux_setup_message, TermuxSetup.script))
+			.setMessage(getString(R.string.text_termux_setup_message, TermuxSetup.script(this)))
 			.setPositiveButton(R.string.button_termux_run) { _, _ ->
 				if (ContextCompat.checkSelfPermission(this, TermuxSetup.PERMISSION_RUN_COMMAND) ==
 					PackageManager.PERMISSION_GRANTED

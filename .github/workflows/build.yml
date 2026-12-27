@@ -21,6 +21,8 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4
       - run: ./gradlew assembleDebug
+      - name: Check okc-agents
+        run: cargo check --release --manifest-path okc-agents/Cargo.toml
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: OkcAgent-debug
@@ -157,9 +159,52 @@ jobs:
           name: fdroid-repo
           path: ${{ runner.temp }}/fdroid/repo
 
+  agents:
+    if: github.event_name == 'release'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Install Rust Android targets
+        run: |
+          set -euo pipefail
+          rustup target add aarch64-linux-android x86_64-linux-android
+      - name: Build okc-agents
+        run: |
+          set -euo pipefail
+          if [[ -n "${ANDROID_NDK_HOME:-}" && -d "$ANDROID_NDK_HOME" ]]; then
+            ndk="$ANDROID_NDK_HOME"
+          else
+            ndk="$(find "${ANDROID_HOME:?}" -maxdepth 1 -mindepth 1 -type d -path "${ANDROID_HOME}/ndk/*" | sort -V | tail -n1)"
+          fi
+          test -n "$ndk"
+          toolchain="$(find "$ndk/toolchains/llvm/prebuilt" -mindepth 1 -maxdepth 1 -type d | head -n1)"
+          bin="$toolchain/bin"
+          test -x "$bin/aarch64-linux-android24-clang"
+          test -x "$bin/x86_64-linux-android24-clang"
+          export RUSTFLAGS="-C link-arg=-Wl,-rpath=/data/data/com.termux/files/usr/lib -C link-arg=-Wl,--enable-new-dtags"
+          export CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER="$bin/aarch64-linux-android24-clang"
+          export CARGO_TARGET_X86_64_LINUX_ANDROID_LINKER="$bin/x86_64-linux-android24-clang"
+          mkdir -p pkg
+          for arch in aarch64 x86_64; do
+            target="${arch}-linux-android"
+            cargo build --release --manifest-path okc-agents/Cargo.toml --target "$target"
+            pkgdir="$RUNNER_TEMP/okc-agents-$arch"
+            rm -rf "$pkgdir"
+            mkdir -p "$pkgdir"
+            cp "okc-agents/target/$target/release/okc-ssh-agent" "$pkgdir/"
+            cp "okc-agents/target/$target/release/okc-gpg" "$pkgdir/"
+            tar -czf "pkg/okc-agents-0.2.0-${arch}.tar.gz" -C "$pkgdir" okc-ssh-agent okc-gpg
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: okc-agents-pkg
+          path: pkg
+
   deploy:
     if: github.event_name == 'release'
-    needs: fdroid
+    needs: [fdroid, agents]
     runs-on: ubuntu-latest
     concurrency:
       group: github-pages
@@ -175,6 +220,10 @@ jobs:
         with:
           name: fdroid-repo
           path: ${{ runner.temp }}/site/repo
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: okc-agents-pkg
+          path: ${{ runner.temp }}/site/pkg
       - uses: actions/configure-pages@983d7736d9b0ae728b81ab479565c72886d7745b # v5
       - uses: actions/upload-pages-artifact@56afc609e74202658d3ffba0e8f6dda462b719fa # v3
         with:
