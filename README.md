@@ -35,8 +35,8 @@ This project consists of two components: the OkcAgent app, and command line util
 ### Command line utilities
 
 - Stable releases
-  - Use the **Set up Termux** button in the OkcAgent app. It writes the shared authentication token to `~/.config/okcagent/token` (mode 600), downloads `okc-agents` 0.2.0 for `aarch64` or `x86_64` from the GitHub Pages package directory, installs `okc-ssh-agent` and `okc-gpg` into `$PREFIX/bin`, and configures `~/.bashrc` to start `okc-ssh-agent`.
-  - Prebuilt packages: <https://nananek.github.io/OkcAgent/pkg/> (`okc-agents-0.2.0-aarch64.tar.gz`, `okc-agents-0.2.0-x86_64.tar.gz`)
+  - Use the **Set up Termux** button in the OkcAgent app. It writes the shared authentication token to `~/.config/okcagent/token` (mode 600), downloads `okc-agents` 0.2.1 for `aarch64` or `x86_64` from the GitHub Pages package directory, installs `okc-ssh-agent` and `okc-gpg` into `$PREFIX/bin`, and configures `~/.bashrc` to start `okc-ssh-agent`.
+  - Prebuilt packages: <https://nananek.github.io/OkcAgent/pkg/> (`okc-agents-0.2.1-aarch64.tar.gz`, `okc-agents-0.2.1-x86_64.tar.gz`)
   - The source is vendored under [`okc-agents/`](okc-agents/) (MIT, modified from DDoSolitary/okc-agents for shared-token support).
 - The old Termux package `okc-agents` (v0.1.2, from `pkg install okc-agents`) does not support the token and cannot be used with this app version.
 

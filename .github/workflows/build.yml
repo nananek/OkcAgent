@@ -195,7 +195,7 @@ jobs:
             mkdir -p "$pkgdir"
             cp "okc-agents/target/$target/release/okc-ssh-agent" "$pkgdir/"
             cp "okc-agents/target/$target/release/okc-gpg" "$pkgdir/"
-            tar -czf "pkg/okc-agents-0.2.0-${arch}.tar.gz" -C "$pkgdir" okc-ssh-agent okc-gpg
+            tar -czf "pkg/okc-agents-0.2.1-${arch}.tar.gz" -C "$pkgdir" okc-ssh-agent okc-gpg
           done
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

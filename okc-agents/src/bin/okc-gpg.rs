@@ -7,7 +7,6 @@ extern crate okc_agents;
 
 use std::error::Error;
 use std::net::SocketAddr;
-use std::process::{Command, Stdio};
 use futures_util::StreamExt;
 use slog::Logger;
 use tokio::fs::File;
@@ -147,20 +146,27 @@ async fn run(logger: Logger) -> Result {
 	let listener = TcpListener::bind(&addr).await?;
 	let addr = listener.local_addr()?;
 	info!(logger, "listening on port {}", addr.port());
-	let mut cmd = Command::new("am");
-	cmd.arg("broadcast")
-		.arg("-n").arg("org.ddosolitary.okcagent/.GpgProxyReceiver")
-		.arg("--ei").arg("org.ddosolitary.okcagent.extra.GPG_PROTO_VER").arg(PROTO_VER.to_string())
-		.arg("--ei").arg("org.ddosolitary.okcagent.extra.PROXY_PORT").arg(addr.port().to_string())
-		.arg("--es").arg("org.ddosolitary.okcagent.extra.TOKEN").arg(&token)
-		.stdout(Stdio::null()).stderr(Stdio::null());
-	if std::env::args().len() > 1 {
-		cmd.arg("--esa").arg("org.ddosolitary.okcagent.extra.GPG_ARGS")
-			.arg(std::env::args().skip(1).map(|s| base64::encode(&s)).collect::<Vec<_>>().join(","));
+	let port = addr.port().to_string();
+	let proto_ver = PROTO_VER.to_string();
+	let gpg_args = if std::env::args().len() > 1 {
+		Some(std::env::args().skip(1).map(|s| base64::encode(&s)).collect::<Vec<_>>().join(","))
 	} else {
-		debug!(logger, "no arguments specified, GPG_ARGS won't be sent")
+		debug!(logger, "no arguments specified, GPG_ARGS won't be sent");
+		None
+	};
+	let mut args = vec![
+		"broadcast",
+		"-n", "org.ddosolitary.okcagent/.GpgProxyReceiver",
+		"--ei", "org.ddosolitary.okcagent.extra.GPG_PROTO_VER", &proto_ver,
+		"--ei", "org.ddosolitary.okcagent.extra.PROXY_PORT", &port,
+		"--es", "org.ddosolitary.okcagent.extra.TOKEN", &token,
+	];
+	if let Some(ref gpg_args) = gpg_args {
+		args.push("--esa");
+		args.push("org.ddosolitary.okcagent.extra.GPG_ARGS");
+		args.push(gpg_args);
 	}
-	cmd.status()?;
+	spawn_am_broadcast(&args, &logger)?;
 	info!(logger, "broadcast sent, waiting for app to connect");
 	TcpListenerStream::new(listener).for_each_concurrent(Some(3), |accept_result| async {
 		debug!(logger, "new incoming connection");
