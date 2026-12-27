@@ -26,7 +26,7 @@ This project consists of two components: the OkcAgent app, and command line util
 
 - Stable releases
   - [GitHub Releases](https://github.com/DDoSolitary/OkcAgent/releases)
-  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/repo) (add this URL in the F-Droid client)
+  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/) (add this URL in the F-Droid client)
   - [F-Droid](https://f-droid.org/packages/org.ddosolitary.okcagent/)
   - <del>[Google Play Store](https://play.google.com/store/apps/details?id=org.ddosolitary.okcagent)</del>  
     The app has been removed from Play Store because Google requires a privacy policy and I don't know how to create one. Any help is welcome.
@@ -74,9 +74,17 @@ This app is available in Play Store at the price of $1. I didn't intend to make 
 
 ## Self-hosted F-Droid repository
 
-On every `v*` tag push, the CI builds the signed release APK, publishes it as a GitHub Release, and generates a self-hosted F-Droid repository (signed index and APKs) that is pushed to the `gh-pages` branch. The F-Droid client repository URL is:
+The workflow runs when a GitHub Release is published (not on tag push). For example, create a Release with:
 
-<https://nananek.github.io/OkcAgent/repo>
+```bash
+gh release create v0.3.1 --generate-notes
+```
+
+On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository at the site root. The F-Droid client repository URL is:
+
+<https://nananek.github.io/OkcAgent/>
+
+GitHub Pages must be configured with the source set to "GitHub Actions" (not a branch). The workflow runs `actions/configure-pages` with enablement enabled, so Pages can also be enabled automatically if the token has permission to do so.
 
 To enable publishing, configure the following repository secrets:
 
@@ -91,4 +99,4 @@ To enable publishing, configure the following repository secrets:
 | `FDROID_KEY_ALIAS` | Key alias in the F-Droid keystore |
 | `FDROID_KEY_PASSWORD` | Key password for the F-Droid key |
 
-Also enable GitHub Pages in the repository settings with "Deploy from a branch", selecting the `gh-pages` branch and the `/ (root)` directory. The workflow creates the `gh-pages` branch on first run if it does not exist. F-Droid metadata and signing configuration are stored in [`fdroid/`](fdroid/); the keystores and passwords are only restored from the secrets at CI time.
+In the repository settings, set GitHub Pages source to "GitHub Actions". F-Droid metadata and signing configuration are stored in [`fdroid/`](fdroid/); the keystores and passwords are only restored from the secrets at CI time.
