@@ -11,6 +11,7 @@ pub mod utils {
 	use std::error::Error;
 	use std::fmt::{Display, Formatter};
 	use std::future::Future;
+	use std::process::{Command, Stdio};
 	use std::sync::Mutex;
 	use slog::{Drain, Logger};
 	use slog_async::{Async, AsyncGuard};
@@ -60,6 +61,25 @@ pub mod utils {
 
 	lazy_static! {
 		pub static ref LOG_GUARD: Mutex<Option<AsyncGuard>> = Mutex::new(None);
+	}
+
+	pub fn spawn_am_broadcast(args: &[&str], logger: &Logger) -> std::io::Result<()> {
+		let mut child = match Command::new("am")
+			.args(args)
+			.stdout(Stdio::null())
+			.stderr(Stdio::null())
+			.spawn()
+		{
+			Ok(child) => child,
+			Err(e) => {
+				error!(logger, "failed to send broadcast: {:?}", e);
+				return Err(e);
+			}
+		};
+		std::thread::spawn(move || {
+			let _ = child.wait();
+		});
+		Ok(())
 	}
 
 	pub fn exit_process(code: i32) -> ! {

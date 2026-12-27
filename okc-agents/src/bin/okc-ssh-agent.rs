@@ -13,7 +13,6 @@ use std::fs;
 use std::net::SocketAddr;
 use std::os::unix::ffi::OsStrExt;
 use std::path::Path;
-use std::process::Stdio;
 use std::sync::RwLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;
@@ -51,13 +50,15 @@ async fn handle_connection(accept_result: std::result::Result<UnixStream, io::Er
 	let app_listener = TcpListener::bind(&addr).await?;
 	let addr = app_listener.local_addr()?;
 	info!(logger, "listening on port {}", addr.port());
-	Command::new("am").arg("broadcast")
-		.arg("-n").arg("org.ddosolitary.okcagent/.SshProxyReceiver")
-		.arg("--ei").arg("org.ddosolitary.okcagent.extra.SSH_PROTO_VER").arg(PROTO_VER.to_string())
-		.arg("--ei").arg("org.ddosolitary.okcagent.extra.PROXY_PORT").arg(addr.port().to_string())
-		.arg("--es").arg("org.ddosolitary.okcagent.extra.TOKEN").arg(token)
-		.stdout(Stdio::null()).stderr(Stdio::null())
-		.status().await?;
+	let port = addr.port().to_string();
+	let proto_ver = PROTO_VER.to_string();
+	spawn_am_broadcast(&[
+		"broadcast",
+		"-n", "org.ddosolitary.okcagent/.SshProxyReceiver",
+		"--ei", "org.ddosolitary.okcagent.extra.SSH_PROTO_VER", &proto_ver,
+		"--ei", "org.ddosolitary.okcagent.extra.PROXY_PORT", &port,
+		"--es", "org.ddosolitary.okcagent.extra.TOKEN", token,
+	], &logger)?;
 	info!(logger, "broadcast sent, waiting for app to connect");
 	let mut app_stream = time::timeout(Duration::from_secs(10), TcpListenerStream::new(app_listener).next()).await
 		.map_err(|_| StringError::new("timed out waiting for app to connect"))?.unwrap()?;
