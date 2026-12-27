@@ -4,6 +4,8 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.app.PendingIntent
 import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -16,6 +18,7 @@ import android.widget.Button
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -336,6 +339,14 @@ class MainActivity : AppCompatActivity() {
 		selectGpgKeyCallback(gpgApi?.executeApi(Intent().apply {
 			action = ACTION_GET_SIGN_KEY_ID
 		}, null, null) ?: return)
+	}
+
+	fun copyToken(@Suppress("UNUSED_PARAMETER") view: View) {
+		val clipboard = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+		clipboard.setPrimaryClip(
+			ClipData.newPlainText("OkcAgent auth token", AuthToken.getOrCreate(this))
+		)
+		Toast.makeText(this, R.string.msg_token_copied, Toast.LENGTH_SHORT).show()
 	}
 
 	fun setupTermux(@Suppress("UNUSED_PARAMETER") view: View) {

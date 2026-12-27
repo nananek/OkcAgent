@@ -103,6 +103,15 @@
 			android:onClick="setupTermux"
 			android:text="@string/button_termux_setup" />
 
+		<com.google.android.material.button.MaterialButton
+			android:id="@+id/button_copy_token"
+			style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_margin="@dimen/margin"
+			android:onClick="copyToken"
+			android:text="@string/button_copy_token" />
+
 		<View
 			android:layout_width="match_parent"
 			android:layout_height="1dp"
