@@ -6,3 +6,15 @@ source = "git"
 git = "https://github.com/DDoSolitary/okc-agents.git"
 use_commit = true
 branch = "master"
+
+[okcagent-upstream]
+source = "git"
+git = "https://github.com/DDoSolitary/OkcAgent.git"
+use_commit = true
+branch = "master"
+
+[okcagent-cyrinux]
+source = "git"
+git = "https://github.com/cyrinux/OkcAgent.git"
+use_commit = true
+branch = "master"
