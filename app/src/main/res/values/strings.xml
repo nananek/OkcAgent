@@ -1,6 +1,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
 	<string name="app_name">OkcAgent</string>
 	<string name="button_add_ssh_key">Add SSH Key</string>
+	<string name="button_copy_token">Copy auth token</string>
 	<string name="button_disable_battery_optimization">Disable Battery Optimization</string>
 	<string name="button_enable_notifications">Enable Notifications</string>
 	<string name="button_install">Install Now</string>
@@ -31,6 +32,7 @@
 	<string name="msg_signature_from">Signature from: <xliff:g>%s</xliff:g></string>
 	<string name="msg_signature_result">Verification result: <xliff:g>%s</xliff:g></string>
 	<string name="msg_signature_time">Created on: <xliff:g>%s</xliff:g></string>
+	<string name="msg_token_copied">Auth token copied</string>
 	<string name="notification_auth_title">Authorization Required</string>
 	<string name="notification_auth_content">Click here to authorize your crypto operation.</string>
 	<string name="notification_gpg_content">Serving GPG requests&#8230;</string>

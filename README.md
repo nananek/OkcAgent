@@ -44,7 +44,7 @@ This project consists of two components: the OkcAgent app, and command line util
 
 1. Install OpenKeychain, Termux and the necessary components mentioned above.
 2. Open the app and configure the keys to be used for crypto operations.
-3. Use **Set up Termux** in the app to write the token and install the updated `okc-agents` tools.
+3. Use **Set up Termux** in the app to write the token and install the updated `okc-agents` tools. To check the token manually, tap **Copy auth token** in the app to copy it to the clipboard.
 4. Use the command line utilities.
     - `okc-ssh-agent` acts as an SSH agent. You can use `okc-ssh-agent` as `ssh-agent`, just `eval $(okc-ssh-agent)`, it will set `SSH_AUTH_SOCK` to that path to inform programs like `ssh` to connect to it.
     - `okc-gpg` supports a limited set of GPG options so you can use it to perform some crypto operations. Read [GpgArguments.kt](https://github.com/DDoSolitary/OkcAgent/blob/master/app/src/main/java/org/ddosolitary/okcagent/gpg/GpgArguments.kt) for a complete list of supported options.
