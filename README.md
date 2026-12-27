@@ -26,7 +26,7 @@ This project consists of two components: the OkcAgent app, and command line util
 
 - Stable releases
   - [GitHub Releases](https://github.com/DDoSolitary/OkcAgent/releases)
-  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/) (add this URL in the F-Droid client)
+  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/repo) (add this URL in the F-Droid client)
   - [F-Droid](https://f-droid.org/packages/org.ddosolitary.okcagent/)
   - <del>[Google Play Store](https://play.google.com/store/apps/details?id=org.ddosolitary.okcagent)</del>  
     The app has been removed from Play Store because Google requires a privacy policy and I don't know how to create one. Any help is welcome.
@@ -86,9 +86,9 @@ The workflow runs when a GitHub Release is published (not on tag push). Release 
 gh release create v0.3.2 --generate-notes
 ```
 
-On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release as `OkcAgent.apk`, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository at the site root. The F-Droid client repository URL is:
+On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release as `OkcAgent.apk`, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository under `/repo/` on the site. The F-Droid client repository URL is:
 
-<https://nananek.github.io/OkcAgent/>
+<https://nananek.github.io/OkcAgent/repo>
 
 The workflow does not enable or reconfigure GitHub Pages automatically. Set it up manually once:
 
