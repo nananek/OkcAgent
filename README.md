@@ -120,3 +120,7 @@ Then configure protection for both the `release` and `github-pages` environments
 - Under **Deployment branches and tags**, allow only the `master` branch and tags matching `v*`.
 
 The release and F-Droid generation jobs use the `release` environment and its secrets; the Pages deploy job uses the `github-pages` environment and has no signing secrets. F-Droid metadata and signing configuration are stored in [`fdroid/`](fdroid/); keystores and passwords are only restored from the secrets at CI time, created with `umask 077` / `chmod 600`, and removed when the step exits.
+
+## Upstream update monitoring
+
+The [`upstream-check`](.github/workflows/upstream-check.yml) workflow runs weekly (Monday 09:00 JST) and on manual dispatch, using [nvchecker](https://github.com/nvchecker/nvchecker) with [`.github/nvchecker.toml`](.github/nvchecker.toml) to check the tip of `DDoSolitary/okc-agents`'s `master` branch. [`okc-agents/UPSTREAM`](okc-agents/UPSTREAM) records the currently vendored commit; when the upstream commit differs, the workflow automatically opens an issue with the current/latest commits, a compare URL, and the vendoring update steps (skipping if an open issue already exists). GitHub Issues must be enabled for the repository (**Settings → Features → Issues**); the workflow fails with an explicit message if issues are disabled.

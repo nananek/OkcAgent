@@ -1,0 +1,96 @@
+# DDoSolitary/okc-agents の更新を定期的に検知し、変化があれば Issue を作成する。
+# このワークフローを動かすには、リポジトリの Settings → Features → Issues を有効にしておくこと。
+# Issues が無効な場合、issue 作成前に検出して明確なメッセージで失敗する。
+name: upstream-check
+
+on:
+  schedule:
+    # 月曜 00:00 UTC = 月曜 09:00 JST
+    - cron: '0 0 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.12'
+      - name: Install nvchecker
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check 'nvchecker==2.22'
+      - name: Check upstream commit
+        run: |
+          set -euo pipefail
+          nvchecker -c .github/nvchecker.toml
+      - name: Compare with vendored commit
+        id: compare
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          import re
+          from pathlib import Path
+
+          data = json.loads(Path(".github/nvchecker-newver.json").read_text())
+          entry = data["okc-agents"]
+          if isinstance(entry, dict):
+              latest = entry["version"]
+          else:
+              latest = entry
+          latest = str(latest).strip()
+          if not re.fullmatch(r"[0-9a-f]{40}", latest):
+              raise SystemExit(f"unexpected okc-agents commit: {latest!r}")
+          current = Path("okc-agents/UPSTREAM").read_text().strip()
+          changed = latest != current
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"current={current}\n")
+              f.write(f"latest={latest}\n")
+              f.write(f"changed={'true' if changed else 'false'}\n")
+          print(f"current={current} latest={latest} changed={changed}")
+          PY
+      - name: Create upstream update issue
+        if: steps.compare.outputs.changed == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CURRENT: ${{ steps.compare.outputs.current }}
+          LATEST: ${{ steps.compare.outputs.latest }}
+        run: |
+          set -euo pipefail
+          repo="$GITHUB_REPOSITORY"
+          enabled="$(gh api "repos/$repo" --jq .has_issues)"
+          if [[ "$enabled" != "true" ]]; then
+            echo "::error::このリポジトリは Issues が無効です。Settings → Features → Issues を有効にしてください。"
+            exit 1
+          fi
+          existing="$(gh issue list --repo "$repo" --state open --search 'okc-agents upstream in:title' --json number --jq length)"
+          if [[ "$existing" != "0" ]]; then
+            echo "Open upstream update issue already exists ($existing found); skipping."
+            exit 0
+          fi
+          title="okc-agents upstream updated: ${LATEST:0:12}"
+          body="$(cat <<EOF
+          okc-agents 上流 (DDoSolitary/okc-agents) の master が更新されました。
+
+          - current: \`${CURRENT}\`
+          - latest: \`${LATEST}\`
+          - compare: https://github.com/DDoSolitary/okc-agents/compare/${CURRENT}...${LATEST}
+
+          ## 取り込み手順
+          1. compare / diff を確認し、okc-agents の変更点を把握する
+          2. \`okc-agents/\` 配下の vendored ファイル (Cargo.toml / Cargo.lock / src/lib.rs / src/bin/okc-ssh-agent.rs / src/bin/okc-gpg.rs / LICENSE / README.md) を更新する
+          3. 共有トークン認証のパッチ (utils::get_token、\`--es org.ddosolitary.okcagent.extra.TOKEN\`、エラーメッセージ、README の Modified 表記) を再適用する
+          4. \`okc-agents/UPSTREAM\` を \`${LATEST}\` に更新する
+          5. 版数とアーカイブ名を更新する (Cargo.toml/Cargo.lock、\.github/workflows/build.yml の tar.gz 名、\`TermuxSetup.kt\` のダウンロード URL、README)
+          EOF
+          )"
+          gh issue create --repo "$repo" --title "$title" --body "$body"

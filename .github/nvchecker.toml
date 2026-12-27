@@ -1,0 +1,8 @@
+[__config__]
+newver = "nvchecker-newver.json"
+
+[okc-agents]
+source = "git"
+git = "https://github.com/DDoSolitary/okc-agents.git"
+use_commit = true
+branch = "master"
