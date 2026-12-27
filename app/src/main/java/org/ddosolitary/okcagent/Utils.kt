@@ -8,6 +8,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Process
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -51,19 +52,26 @@ fun showError(context: Context, msg: String) {
 fun showError(context: Context, resId: Int) = showError(context, context.getString(resId))
 
 /**
- * On Android 14+, verifies that a broadcast came from the Termux package. Older releases cannot
- * identify the sender of an exported broadcast receiver, so this check is skipped there.
+ * On Android 14+, getSentFromUid()/getSentFromPackage() are populated only when the sender opts
+ * into shareIdentity in BroadcastOptions. `am broadcast` (used by okc-ssh-agent/okc-gpg) does not
+ * set shareIdentity, so those broadcasts arrive with INVALID_UID/null and must be allowed for
+ * compatibility. This check therefore only rejects senders that explicitly share identity and are
+ * not Termux; it is not a complete authentication boundary on API < 34 or for non-sharing senders.
  */
 fun isTrustedTermuxSender(context: Context, receiver: BroadcastReceiver): Boolean {
 	if (Build.VERSION.SDK_INT < Build.VERSION_CODES.UPSIDE_DOWN_CAKE) return true
+	val sentFromUid = receiver.sentFromUid
+	val sentFromPackage = receiver.sentFromPackage
+	if (sentFromUid == Process.INVALID_UID) {
+		Log.i("OkcAgent", "Allowing broadcast without shared sender identity (e.g. am broadcast)")
+		return true
+	}
 	val termuxUid = try {
 		context.packageManager.getPackageUid(TermuxSetup.PACKAGE, 0)
 	} catch (_: PackageManager.NameNotFoundException) {
 		Log.w("OkcAgent", "Rejecting broadcast because ${TermuxSetup.PACKAGE} is not installed")
 		return false
 	}
-	val sentFromUid = receiver.sentFromUid
-	val sentFromPackage = receiver.sentFromPackage
 	if (sentFromUid != termuxUid || sentFromPackage != TermuxSetup.PACKAGE) {
 		Log.w(
 			"OkcAgent",
