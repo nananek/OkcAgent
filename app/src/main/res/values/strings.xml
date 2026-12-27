@@ -45,6 +45,6 @@
 	<string name="text_no_provider">The OpenKeychain app, which this app relies upon, is not installed on this device. You need to install OpenKeychain before being able to use this app.</string>
 	<string name="text_no_ssh_key">No valid SSH key selected.</string>
 	<string name="text_terminate">Terminate</string>
-	<string name="text_termux_setup_message">This installs the okc-agents package and makes ~/.bashrc start okc-ssh-agent automatically.\n\n\"Run in Termux\" requires allow-external-apps = true in ~/.termux/termux.properties (run termux-reload-settings after changing it). Otherwise use \"Copy &amp; open Termux\" and paste the command.\n\n<xliff:g>%s</xliff:g></string>
+	<string name="text_termux_setup_message">This writes the authentication token to ~/.config/okcagent/token, downloads okc-agents 0.2.0, and makes ~/.bashrc start okc-ssh-agent automatically.\n\n\"Run in Termux\" requires allow-external-apps = true in ~/.termux/termux.properties (run termux-reload-settings after changing it). Otherwise use \"Copy &amp; open Termux\" and paste the command.\n\n<xliff:g>%s</xliff:g></string>
 	<string name="text_waiting_provider">Waiting for crypto provider&#8230;</string>
 </resources>

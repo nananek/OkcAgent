@@ -35,15 +35,17 @@ This project consists of two components: the OkcAgent app, and command line util
 ### Command line utilities
 
 - Stable releases
-  - Termux package: `pkg install okc-agents`
-  - [GitHub Releases](https://github.com/DDoSolitary/okc-agents/releases)
-- [Dev releases](https://ddosolitary-builds.sourceforge.io/okc-agents/)
+  - Use the **Set up Termux** button in the OkcAgent app. It writes the shared authentication token to `~/.config/okcagent/token` (mode 600), downloads `okc-agents` 0.2.0 for `aarch64` or `x86_64` from the GitHub Pages package directory, installs `okc-ssh-agent` and `okc-gpg` into `$PREFIX/bin`, and configures `~/.bashrc` to start `okc-ssh-agent`.
+  - Prebuilt packages: <https://nananek.github.io/OkcAgent/pkg/> (`okc-agents-0.2.0-aarch64.tar.gz`, `okc-agents-0.2.0-x86_64.tar.gz`)
+  - The source is vendored under [`okc-agents/`](okc-agents/) (MIT, modified from DDoSolitary/okc-agents for shared-token support).
+- The old Termux package `okc-agents` (v0.1.2, from `pkg install okc-agents`) does not support the token and cannot be used with this app version.
 
 ## How to use
 
 1. Install OpenKeychain, Termux and the necessary components mentioned above.
 2. Open the app and configure the keys to be used for crypto operations.
-3. Use the command line utilities.
+3. Use **Set up Termux** in the app to write the token and install the updated `okc-agents` tools.
+4. Use the command line utilities.
     - `okc-ssh-agent` acts as an SSH agent. You can use `okc-ssh-agent` as `ssh-agent`, just `eval $(okc-ssh-agent)`, it will set `SSH_AUTH_SOCK` to that path to inform programs like `ssh` to connect to it.
     - `okc-gpg` supports a limited set of GPG options so you can use it to perform some crypto operations. Read [GpgArguments.kt](https://github.com/DDoSolitary/OkcAgent/blob/master/app/src/main/java/org/ddosolitary/okcagent/gpg/GpgArguments.kt) for a complete list of supported options.
 
@@ -74,8 +76,9 @@ This app is available in Play Store at the price of $1. I didn't intend to make 
 
 ## Security notes
 
-- The `SshProxyReceiver` and `GpgProxyReceiver` broadcast receivers are exported so that Termux can request agent operations. On Android 14 (API 34) and later, sender identity (`getSentFromUid()` / `getSentFromPackage()`) is only available if the sender opts into `shareIdentity` via `BroadcastOptions`; apps that share a non-Termux identity are rejected. However, `am broadcast` used by `okc-ssh-agent`/`okc-gpg` does not opt in, so those broadcasts arrive without sender identity and are allowed for compatibility. On Android 13 and earlier, Android cannot report the sender of an exported broadcast either. Sender verification is therefore only partial; full authentication requires adding a token to `okc-agents`.
-- Requests must include the protocol version extra (`EXTRA_SSH_PROTO_VER` for SSH, `EXTRA_GPG_PROTO_VER` for GPG); requests without it are ignored.
+- The app generates a 32-byte random token encoded as Base64 URL-safe without padding (43 characters) and stores it in its private SharedPreferences (`okcagent_auth`, key `token`). The Termux setup writes the same token to `~/.config/okcagent/token` with mode `0600`. `okc-agents` reads `OKC_AGENT_TOKEN` if set, otherwise `~/.config/okcagent/token`.
+- The exported `SshProxyReceiver` and `GpgProxyReceiver` require the token in the explicit broadcast extra `org.ddosolitary.okcagent.extra.TOKEN`. Broadcasts without a token or with a mismatched token are rejected (logged with `Log.w`, no error dialog). The token is compared in constant time with `MessageDigest.isEqual`.
+- Requests must also include the protocol version extra (`EXTRA_SSH_PROTO_VER` for SSH, `EXTRA_GPG_PROTO_VER` for GPG); requests without it are ignored.
 - Android Auto Backup is disabled (`android:allowBackup="false"`), and temporary GPG input files are kept under the app's `noBackupFilesDir` and cleaned up on service startup and shutdown.
 
 ## Self-hosted F-Droid repository
@@ -86,9 +89,10 @@ The workflow runs when a GitHub Release is published (not on tag push). Release 
 gh release create v0.3.2 --generate-notes
 ```
 
-On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release as `OkcAgent.apk`, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository under `/repo/` on the site. The F-Droid client repository URL is:
+On `release` (`published`), the CI builds the signed release APK, attaches it to the existing GitHub Release as `OkcAgent.apk`, and generates a self-hosted F-Droid repository (signed index and APKs). The repository is deployed to GitHub Pages via GitHub Actions, with the F-Droid repository under `/repo/` on the site and the prebuilt `okc-agents` tarballs under `/pkg/`. The URLs are:
 
-<https://nananek.github.io/OkcAgent/repo>
+- F-Droid repository: <https://nananek.github.io/OkcAgent/repo>
+- okc-agents packages: <https://nananek.github.io/OkcAgent/pkg/>
 
 The workflow does not enable or reconfigure GitHub Pages automatically. Set it up manually once:
 
