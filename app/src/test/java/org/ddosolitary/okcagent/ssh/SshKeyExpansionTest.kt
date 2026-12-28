@@ -27,6 +27,15 @@ class SshKeyExpansionTest {
 	}
 
 	@Test
+	fun `deleted auth subkey is not re-expanded when only another subkey is saved`() {
+		val expanded = SshKeyExpansion.expand(listOf(auth1)) { id ->
+			if (id == auth1.id) listOf(auth1, auth2) else null
+		}
+		assertEquals(listOf(auth1), expanded)
+		assertTrue(expanded.none { it.id == auth2.id })
+	}
+
+	@Test
 	fun `unknown action keeps existing entry and falls back to selected key`() {
 		val original = listOf(master)
 		val expanded = SshKeyExpansion.expand(original) { null }

@@ -12,11 +12,11 @@ object SshKeyExpansion {
 		val result = mutableListOf<SshKeyInfo>()
 		val seen = mutableSetOf<String>()
 		for (key in keys) {
-			val expanded = fetchAuthKeys(key.id)
-			if (expanded.isNullOrEmpty()) {
+			val fetched = fetchAuthKeys(key.id)
+			if (fetched.isNullOrEmpty() || fetched.any { it.id == key.id }) {
 				if (seen.add(key.id)) result.add(key)
 			} else {
-				for (subkey in expanded) {
+				for (subkey in fetched) {
 					if (subkey.id.isNotBlank() && seen.add(subkey.id)) result.add(subkey)
 				}
 			}
