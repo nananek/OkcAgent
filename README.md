@@ -26,11 +26,11 @@ This project consists of two components: the OkcAgent app, and command line util
 
 - Stable releases
   - [GitHub Releases](https://github.com/DDoSolitary/OkcAgent/releases)
-  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/repo) (add this URL in the F-Droid client)
-  - [F-Droid](https://f-droid.org/packages/org.ddosolitary.okcagent/)
-  - <del>[Google Play Store](https://play.google.com/store/apps/details?id=org.ddosolitary.okcagent)</del>  
-    The app has been removed from Play Store because Google requires a privacy policy and I don't know how to create one. Any help is welcome.
+  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/repo) (add this URL in the F-Droid client, or scan the QR code below)
 - [Dev releases](https://ddosolitary-builds.sourceforge.io/OkcAgent/)
+
+<a href="https://nananek.github.io/OkcAgent/repo">
+<img src="docs/fdroid-repo-qr.png" alt="QR code: self-hosted F-Droid repository https://nananek.github.io/OkcAgent/repo" width="180"/></a>
 
 ### Command line utilities
 
@@ -72,7 +72,7 @@ eval $(okc-ssh-agent)
 
 ## Notes about the app
 
-This app is available in Play Store at the price of $1. I didn't intend to make profit from this project and simply consider it as a way of donation. If you don't want to pay, you can always download the dev releases for free using the links mentioned above, or even build the app from its source code. However, please note that the APK files from these two sources are signed with different keys, which means that you have to uninstall the existing app first if you want to switch between them.
+This fork is distributed through the self-hosted F-Droid repository and GitHub Releases listed above. The upstream app used to be sold on Play Store at the price of $1 and is no longer listed there; APKs from the upstream F-Droid and from this fork are signed with different keys, which means that you have to uninstall the existing app first if you want to switch between them.
 
 ## Security notes
 
@@ -93,6 +93,11 @@ On `release` (`published`), the CI builds the signed release APK, attaches it to
 
 - F-Droid repository: <https://nananek.github.io/OkcAgent/repo>
 - okc-agents packages: <https://nananek.github.io/OkcAgent/pkg/>
+
+QR code for the F-Droid repository URL ([`docs/fdroid-repo-qr.png`](docs/fdroid-repo-qr.png)):
+
+<a href="https://nananek.github.io/OkcAgent/repo">
+<img src="docs/fdroid-repo-qr.png" alt="QR code: https://nananek.github.io/OkcAgent/repo" width="180"/></a>
 
 The workflow does not enable or reconfigure GitHub Pages automatically. Set it up manually once:
 
