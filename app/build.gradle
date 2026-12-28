@@ -11,8 +11,8 @@ android {
 		applicationId "org.ddosolitary.okcagent"
 		minSdk rootProject.ext.minSdk
 		targetSdk rootProject.ext.targetSdk
-		versionCode 14
-		versionName "0.4.3"
+		versionCode 15
+		versionName "0.4.4"
 	}
 
 	// Release signing is configured only when the keystore is provided through the environment
@@ -57,4 +57,6 @@ dependencies {
 	implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.11.1'
 	implementation 'androidx.preference:preference-ktx:1.2.1'
 	implementation 'com.google.android.material:material:1.14.0'
+
+	testImplementation 'junit:junit:4.13.2'
 }

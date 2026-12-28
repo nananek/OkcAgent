@@ -16,5 +16,5 @@ RepoType: git
 Repo: https://github.com/nananek/OkcAgent
 AutoUpdateMode: None
 UpdateCheckMode: None
-CurrentVersion: 0.4.3
-CurrentVersionCode: 14
+CurrentVersion: 0.4.4
+CurrentVersionCode: 15

@@ -34,6 +34,8 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import org.ddosolitary.okcagent.gpg.GpgApi
 import org.ddosolitary.okcagent.ssh.SshApi
+import org.ddosolitary.okcagent.ssh.SshAuthKeys
+import org.ddosolitary.okcagent.ssh.SshKeyExpansion
 import org.ddosolitary.okcagent.ssh.SshKeyInfo
 import org.openintents.openpgp.OpenPgpError
 import org.openintents.openpgp.util.OpenPgpApi
@@ -128,7 +130,15 @@ class MainActivity : AppCompatActivity() {
 	private fun addSshKeyCallback(intent: Intent) {
 		val res = KeySelectionResponse(intent)
 		when (res.resultCode) {
-			SshAuthenticationApi.RESULT_CODE_SUCCESS -> addSshKey(SshKeyInfo(res.keyId, res.keyDescription))
+			SshAuthenticationApi.RESULT_CODE_SUCCESS -> {
+				val keyId = res.keyId ?: return showError(this@MainActivity, R.string.error_api)
+				val selected = SshKeyInfo(keyId, res.keyDescription ?: keyId)
+				val api = sshApi
+				val authKeys = if (api != null) {
+					SshAuthKeys.fetch({ api.executeApi(it) }, selected.id)
+				} else null
+				addSshKeys(SshKeyExpansion.resolveAddedKeys(selected, authKeys))
+			}
 			SshAuthenticationApi.RESULT_CODE_ERROR -> showError(
 				this@MainActivity,
 				res.error?.message ?: getString(R.string.error_api)
@@ -155,18 +165,36 @@ class MainActivity : AppCompatActivity() {
 		}
 	}
 
-	private fun addSshKey(key: SshKeyInfo) {
-		if (adaptor.keys.any { it.id == key.id }) {
+	private fun addSshKeys(newKeys: List<SshKeyInfo>) {
+		val before = adaptor.keys.size
+		var added = 0
+		for (key in newKeys) {
+			if (adaptor.keys.any { it.id == key.id }) continue
+			adaptor.keys.add(key)
+			added++
+		}
+		if (added == 0) {
 			showError(this, R.string.error_duplicate_ssh_key)
 			return
 		}
-		adaptor.keys.add(key)
 		SshKeyInfo.save(adaptor.keys, this)
-		if (adaptor.keys.size == 1) {
-			adaptor.notifyItemChanged(0)
+		if (before == 0) {
+			adaptor.notifyDataSetChanged()
 		} else {
-			adaptor.notifyItemInserted(adaptor.keys.size - 1)
+			adaptor.notifyItemRangeInserted(before, added)
 		}
+	}
+
+	private fun migrateSshKeys(api: SshApi) {
+		val current = adaptor.keys.toList()
+		val migrated = SshKeyExpansion.expand(current) { id ->
+			SshAuthKeys.fetch({ api.executeApi(it) }, id)
+		}
+		if (migrated == current) return
+		adaptor.keys.clear()
+		adaptor.keys.addAll(migrated)
+		SshKeyInfo.save(adaptor.keys, this)
+		adaptor.notifyDataSetChanged()
 	}
 
 	private fun updateGpgKeyId(keyId: Long) {
@@ -302,12 +330,16 @@ class MainActivity : AppCompatActivity() {
 		}
 		if (found) {
 			if (sshApi == null) {
-				sshApi = SshApi(this) {
-					if (!it) {
+				val api = SshApi(this) { connected ->
+					if (!connected) {
 						close()
 						showError(this@MainActivity, R.string.error_connect)
+					} else {
+						this@MainActivity.migrateSshKeys(this)
 					}
-				}.also { it.connect() }
+				}
+				sshApi = api
+				api.connect()
 			}
 			if (gpgApi == null) {
 				gpgApi = GpgApi(this) {

@@ -7,19 +7,27 @@ import kotlinx.serialization.json.Json
 import org.ddosolitary.okcagent.R
 
 @Serializable
-data class SshKeyInfo(val id: String, val description: String) {
+data class SshKeyInfo(val id: String, val description: String = "") {
 	companion object {
+		private val json = Json { ignoreUnknownKeys = true }
+
+		fun decode(jsonText: String): List<SshKeyInfo> =
+			json.decodeFromString(ListSerializer(serializer()), jsonText)
+
+		fun encode(list: List<SshKeyInfo>): String =
+			json.encodeToString(ListSerializer(serializer()), list)
+
 		fun load(context: Context): List<SshKeyInfo> {
 			val pref = context.getSharedPreferences(context.getString(R.string.pref_main), Context.MODE_PRIVATE)
-			val json = pref.getString(context.getString(R.string.key_ssh_keys), null) ?: "[]"
-			return Json.decodeFromString(ListSerializer(serializer()), json)
+			val jsonText = pref.getString(context.getString(R.string.key_ssh_keys), null) ?: "[]"
+			return decode(jsonText)
 		}
 
 		fun save(list: List<SshKeyInfo>, context: Context) {
 			val pref = context.getSharedPreferences(context.getString(R.string.pref_main), Context.MODE_PRIVATE)
-			val json = Json.encodeToString(ListSerializer(serializer()), list)
+			val jsonText = encode(list)
 			pref.edit().apply {
-				putString(context.getString(R.string.key_ssh_keys), json)
+				putString(context.getString(R.string.key_ssh_keys), jsonText)
 				apply()
 			}
 		}
