@@ -20,29 +20,57 @@ This tool implements the existing protocols in this field so you can seamlessly 
 
 ## Install
 
-This project consists of two components: the OkcAgent app, and command line utilities to be used in the Termux shell. You need to install both of them to make it work.
+This fork has two components: the OkcAgent app and the command line utilities for the Termux shell. Both are needed.
 
-### The OkcAgent app
+### 1. The OkcAgent app
 
-- Stable releases
-  - [GitHub Releases](https://github.com/DDoSolitary/OkcAgent/releases)
-  - [Self-hosted F-Droid repository](https://nananek.github.io/OkcAgent/repo) (add this URL in the F-Droid client)
-  - [F-Droid](https://f-droid.org/packages/org.ddosolitary.okcagent/)
-  - <del>[Google Play Store](https://play.google.com/store/apps/details?id=org.ddosolitary.okcagent)</del>  
-    The app has been removed from Play Store because Google requires a privacy policy and I don't know how to create one. Any help is welcome.
-- [Dev releases](https://ddosolitary-builds.sourceforge.io/OkcAgent/)
+The app is distributed through this fork's self-hosted F-Droid repository on GitHub Pages.
 
-### Command line utilities
+1. In F-Droid, open **Settings → Repositories → +** and add this URL:
+   <https://nananek.github.io/OkcAgent/repo>
+   (or scan the QR code below, which encodes the same URL)
+2. Refresh the repository list and install **OkcAgent** (`org.ddosolitary.okcagent`).
 
-- Stable releases
-  - Use the **Set up Termux** button in the OkcAgent app. It writes the shared authentication token to `~/.config/okcagent/token` (mode 600), downloads `okc-agents` 0.2.2 for `aarch64` or `x86_64` from the GitHub Pages package directory, installs `okc-ssh-agent` and `okc-gpg` into `$PREFIX/bin`, and configures `~/.bashrc` to start `okc-ssh-agent`.
-  - Prebuilt packages: <https://nananek.github.io/OkcAgent/pkg/> (`okc-agents-0.2.2-aarch64.tar.gz`, `okc-agents-0.2.2-x86_64.tar.gz`)
-  - The source is vendored under [`okc-agents/`](okc-agents/) (MIT, modified from DDoSolitary/okc-agents for shared-token support).
-- The old Termux package `okc-agents` (v0.1.2, from `pkg install okc-agents`) does not support the token and cannot be used with this app version.
+<a href="https://nananek.github.io/OkcAgent/repo">
+<img src="docs/fdroid-repo-qr.png" alt="QR code: self-hosted F-Droid repository https://nananek.github.io/OkcAgent/repo" width="180"/></a>
+
+You can also download the signed APK directly from this fork's [GitHub Releases](https://github.com/nananek/OkcAgent/releases) (attached as `OkcAgent.apk` to each release).
+
+The APK from this repository is signed with the fork's own key, different from the upstream F-Droid build. To switch from another build, uninstall it first (the package name is the same, `org.ddosolitary.okcagent`).
+
+### 2. Command line utilities (Termux)
+
+Tap **Set up Termux** in the app, then choose one of:
+
+- **Run in Termux**: needs `allow-external-apps = true` in `~/.termux/termux.properties` and `termux-reload-settings` afterwards; grant the Termux permission prompt when asked.
+- **Copy & open Termux**: copies the same setup script to the clipboard so you can paste it into Termux.
+
+Either way the setup script is idempotent and does the following:
+
+- removes the incompatible old Termux package `okc-agents` (`pkg uninstall okc-agents`),
+- writes the shared authentication token to `~/.config/okcagent/token` (mode `0600`),
+- downloads `okc-agents` 0.2.2 for `aarch64` or `x86_64` from <https://nananek.github.io/OkcAgent/pkg/> (`okc-agents-0.2.2-<arch>.tar.gz`) and extracts `okc-ssh-agent` and `okc-gpg` into `$PREFIX/bin`,
+- appends a block to `~/.bashrc` that starts `okc-ssh-agent` when a shell opens.
+
+To install the command line tools by hand instead, run in Termux:
+
+```bash
+arch=$(uname -m)  # aarch64 or x86_64
+curl -fsSL "https://nananek.github.io/OkcAgent/pkg/okc-agents-0.2.2-${arch}.tar.gz" -o "$PREFIX/tmp/okc-agents.tar.gz"
+tar -xzf "$PREFIX/tmp/okc-agents.tar.gz" -C "$PREFIX/bin"
+chmod 755 "$PREFIX/bin/okc-ssh-agent" "$PREFIX/bin/okc-gpg"
+```
+
+and write the token (`~/.config/okcagent/token`, mode `0600`) from **Copy auth token** in the app, or set `OKC_AGENT_TOKEN` in the environment.
+
+Notes:
+
+- The old Termux package `okc-agents` v0.1.2 from `pkg install okc-agents` does not support the shared token and does not work with this app version.
+- The source is vendored under [`okc-agents/`](okc-agents/) (MIT, modified from DDoSolitary/okc-agents for shared-token support).
 
 ## How to use
 
-1. Install OpenKeychain, Termux and the necessary components mentioned above.
+1. Install OpenKeychain, Termux and the necessary components mentioned above (the app requires Termux and OpenKeychain with the keys you want to use).
 2. Open the app and configure the keys to be used for crypto operations.
 3. Use **Set up Termux** in the app to write the token and install the updated `okc-agents` tools. To check the token manually, tap **Copy auth token** in the app to copy it to the clipboard.
 4. Use the command line utilities.
@@ -72,7 +100,7 @@ eval $(okc-ssh-agent)
 
 ## Notes about the app
 
-This app is available in Play Store at the price of $1. I didn't intend to make profit from this project and simply consider it as a way of donation. If you don't want to pay, you can always download the dev releases for free using the links mentioned above, or even build the app from its source code. However, please note that the APK files from these two sources are signed with different keys, which means that you have to uninstall the existing app first if you want to switch between them.
+This fork is distributed through the self-hosted F-Droid repository and GitHub Releases listed above. The upstream app used to be sold on Play Store at the price of $1 and is no longer listed there; APKs from the upstream F-Droid and from this fork are signed with different keys, which means that you have to uninstall the existing app first if you want to switch between them.
 
 ## Security notes
 
@@ -93,6 +121,11 @@ On `release` (`published`), the CI builds the signed release APK, attaches it to
 
 - F-Droid repository: <https://nananek.github.io/OkcAgent/repo>
 - okc-agents packages: <https://nananek.github.io/OkcAgent/pkg/>
+
+QR code for the F-Droid repository URL ([`docs/fdroid-repo-qr.png`](docs/fdroid-repo-qr.png)):
+
+<a href="https://nananek.github.io/OkcAgent/repo">
+<img src="docs/fdroid-repo-qr.png" alt="QR code: https://nananek.github.io/OkcAgent/repo" width="180"/></a>
 
 The workflow does not enable or reconfigure GitHub Pages automatically. Set it up manually once:
 
