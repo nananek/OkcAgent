@@ -60,7 +60,8 @@ class SshKeyExpansionTest {
 			listOf(auth1.id, auth2.id, auth1.id, " "),
 			listOf(auth1.description, auth2.description, "duplicate", "blank")
 		)
-		assertEquals(listOf(auth1, auth2), keys)
-		assertTrue(SshKeyInfo.encode(keys).contains(auth1.id))
+		val decoded = requireNotNull(keys)
+		assertEquals(listOf(auth1, auth2), decoded)
+		assertTrue(SshKeyInfo.encode(decoded).contains(auth1.id))
 	}
 }
