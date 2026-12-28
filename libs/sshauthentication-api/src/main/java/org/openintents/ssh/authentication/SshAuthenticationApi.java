@@ -109,6 +109,22 @@ public class SshAuthenticationApi {
     public static final int DSA = 3;
 
     /**
+     * ACTION_GET_AUTH_KEYS
+     *
+     * Get the authentication subkeys of a master key
+     *
+     * required extras:
+     * String        EXTRA_KEY_ID (master key id or one of its authentication subkey ids)
+     *
+     * returned extras:
+     * String[]      EXTRA_KEY_IDS (authentication subkey ids, most recent first)
+     * String[]      EXTRA_KEY_DESCRIPTIONS (descriptions in the same order as EXTRA_KEY_IDS)
+     */
+    public static final String ACTION_GET_AUTH_KEYS = "org.openintents.ssh.action.GET_AUTH_KEYS";
+    public static final String EXTRA_KEY_IDS = "key_ids";
+    public static final String EXTRA_KEY_DESCRIPTIONS = "key_descriptions";
+
+    /**
      * ACTION_GET_SSH_PUBLIC_KEY
      *
      * Get the SSH public key for a key

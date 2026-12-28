@@ -43,18 +43,30 @@ class SshAgentService : AgentService() {
 				lock.acquire()
 				check(connRes)
 				val executeApi = { reqIntent: Intent -> api.executeApi(reqIntent) }
-				val publicKeys = mutableListOf<SshPublicKeyInfo>()
-				for (key in keys) {
-					val resIntent = callApi(executeApi, SshPublicKeyRequest(key.id).toIntent(), port, null) ?: return
-					val pubKeyStr = SshPublicKeyResponse(resIntent).sshPublicKey
-					val info = SshPublicKeyInfo(
-						Base64.decode(
-							pubKeyStr.substring(pubKeyStr.indexOf(' ') + 1),
-							Base64.DEFAULT
-						),
-						key.description.toByteArray(Charsets.UTF_8)
-					)
-					publicKeys.add(info)
+				val migratedKeys = SshKeyExpansion.expand(keys) { keyId ->
+					SshAuthKeys.fetch({ reqIntent ->
+						synchronized(AgentService.lockObj) { executeApi(reqIntent) }
+					}, keyId)
+				}
+				if (migratedKeys != keys) {
+					SshKeyInfo.save(migratedKeys, this)
+				}
+				val identities = mutableListOf<SshIdentity>()
+				for (key in migratedKeys) {
+					val resIntent = callApi(executeApi, SshPublicKeyRequest(key.id).toIntent(), port, null) ?: continue
+					val pubKeyStr = SshPublicKeyResponse(resIntent).sshPublicKey ?: continue
+					val spaceIndex = pubKeyStr.indexOf(' ')
+					if (spaceIndex < 0) continue
+					val publicKey = try {
+						Base64.decode(pubKeyStr.substring(spaceIndex + 1), Base64.DEFAULT)
+					} catch (e: IllegalArgumentException) {
+						Log.w(LOG_TAG, "Invalid SSH public key for ${key.id}: ${e.message}")
+						continue
+					}
+					identities.add(SshIdentity(key.id, publicKey, key.description))
+				}
+				val publicKeys = identities.map {
+					SshPublicKeyInfo(it.publicKey, it.description.toByteArray(Charsets.UTF_8))
 				}
 				while (true) {
 					val req = try {
@@ -79,19 +91,23 @@ class SshAgentService : AgentService() {
 								SshAgentMessage(SshAgentMessage.SSH_AGENT_FAILURE, null).writeToStream(output)
 								return
 							}
-							val keyId = keys[publicKeys.indexOfFirst { it.publicKey contentEquals signReq.keyBlob }].id
-							val resIntent = callApi(
-								executeApi,
-								SigningRequest(signReq.data, keyId, signReq.flags).toIntent(),
-								port,
-								null
-							)
-							if (resIntent != null) {
-								SshAgentMessage(
-									SshAgentMessage.SSH_AGENT_SIGN_RESPONSE,
-									SshSignResponse(SigningResponse(resIntent).signature).toBytes()
+							val keyId = SshKeyExpansion.selectSigningKeyId(identities, signReq.keyBlob)
+							if (keyId == null) {
+								SshAgentMessage(SshAgentMessage.SSH_AGENT_FAILURE, null)
+							} else {
+								val resIntent = callApi(
+									executeApi,
+									SigningRequest(signReq.data, keyId, signReq.flags).toIntent(),
+									port,
+									null
 								)
-							} else null
+								if (resIntent != null) {
+									SshAgentMessage(
+										SshAgentMessage.SSH_AGENT_SIGN_RESPONSE,
+										SshSignResponse(SigningResponse(resIntent).signature).toBytes()
+									)
+								} else null
+							}
 						}
 						else -> null
 					}
