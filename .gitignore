@@ -8,3 +8,6 @@
 .externalNativeBuild
 /libs/*/build
 .kotlin
+
+/.github/nvchecker-newver.json
+/.github/upstream-changes.json
