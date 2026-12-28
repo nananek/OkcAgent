@@ -48,9 +48,26 @@ class SshAuthKeysTest {
 			.thenReturn(arrayOf("1111111111", "2222222222"))
 		`when`(intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_DESCRIPTIONS))
 			.thenReturn(arrayOf("Key (AAAA1111)", "Key (BBBB2222)"))
+		`when`(intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_TOKEN_SERIALS))
+			.thenReturn(arrayOf("36870338", ""))
 
 		val keys = requireNotNull(SshAuthKeys.parseResponse(intent))
 		assertEquals(listOf("1111111111", "2222222222"), keys.map { it.id })
 		assertEquals(listOf("Key (AAAA1111)", "Key (BBBB2222)"), keys.map { it.description })
+		assertEquals(listOf("36870338", ""), keys.map { it.tokenSerial })
+	}
+
+	@Test
+	fun `parseResponse defaults token serials when provider does not return them`() {
+		val intent = mock(Intent::class.java)
+		`when`(intent.getIntExtra(eq(SshAuthenticationApi.EXTRA_RESULT_CODE), anyInt()))
+			.thenReturn(SshAuthenticationApi.RESULT_CODE_SUCCESS)
+		`when`(intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_IDS))
+			.thenReturn(arrayOf("1111111111"))
+		`when`(intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_DESCRIPTIONS))
+			.thenReturn(arrayOf("Key (AAAA1111)"))
+
+		val keys = requireNotNull(SshAuthKeys.parseResponse(intent))
+		assertEquals(listOf(""), keys.map { it.tokenSerial })
 	}
 }

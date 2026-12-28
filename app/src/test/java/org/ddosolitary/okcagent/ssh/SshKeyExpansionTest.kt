@@ -36,6 +36,15 @@ class SshKeyExpansionTest {
 	}
 
 	@Test
+	fun `existing auth subkey picks up token serial without restoring deleted sibling`() {
+		val fetchedAuth1 = auth1.copy(tokenSerial = "36870338")
+		val expanded = SshKeyExpansion.expand(listOf(auth1)) { id ->
+			if (id == auth1.id) listOf(fetchedAuth1, auth2) else null
+		}
+		assertEquals(listOf(fetchedAuth1), expanded)
+	}
+
+	@Test
 	fun `unknown action keeps existing entry and falls back to selected key`() {
 		val original = listOf(master)
 		val expanded = SshKeyExpansion.expand(original) { null }
@@ -61,6 +70,13 @@ class SshKeyExpansionTest {
 		val legacy = """[{"id":"1234567890","description":"Legacy Master Key"}]"""
 		val keys = SshKeyInfo.decode(legacy)
 		assertEquals(listOf(SshKeyInfo("1234567890", "Legacy Master Key")), keys)
+		assertEquals(listOf(""), keys.map { it.tokenSerial })
+	}
+
+	@Test
+	fun `json roundtrip keeps token serial`() {
+		val keys = listOf(SshKeyInfo("1111111111", "Key (AAAA1111)", "36870798"))
+		assertEquals(keys, SshKeyInfo.decode(SshKeyInfo.encode(keys)))
 	}
 
 	@Test
@@ -72,5 +88,16 @@ class SshKeyExpansionTest {
 		val decoded = requireNotNull(keys)
 		assertEquals(listOf(auth1, auth2), decoded)
 		assertTrue(SshKeyInfo.encode(decoded).contains(auth1.id))
+	}
+
+	@Test
+	fun `auth key response imports token serials in the same order`() {
+		val keys = SshKeyExpansion.fromAuthKeys(
+			listOf(auth1.id, auth2.id),
+			listOf(auth1.description, auth2.description),
+			listOf("36870338", "")
+		)
+		val decoded = requireNotNull(keys)
+		assertEquals(listOf("36870338", ""), decoded.map { it.tokenSerial })
 	}
 }

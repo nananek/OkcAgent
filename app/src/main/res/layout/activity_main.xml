@@ -146,6 +146,13 @@
 			android:onClick="addSshKey"
 			android:text="@string/button_add_ssh_key" />
 
+		<com.google.android.material.switchmaterial.SwitchMaterial
+			android:id="@+id/switch_ssh_lru_sort"
+			android:layout_width="wrap_content"
+			android:layout_height="wrap_content"
+			android:layout_margin="@dimen/margin"
+			android:text="@string/text_ssh_lru_sort" />
+
 		<androidx.recyclerview.widget.RecyclerView
 			android:id="@+id/recycler_ssh_keys"
 			android:layout_width="match_parent"

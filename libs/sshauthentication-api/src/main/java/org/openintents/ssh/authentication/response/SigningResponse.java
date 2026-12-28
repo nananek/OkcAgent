@@ -25,6 +25,8 @@ import org.openintents.ssh.authentication.SshAuthenticationApiError;
 public class SigningResponse extends Response {
 
     private byte[] mSignature;
+    private String mSigningKeyId;
+    private String mTokenSerial;
 
     public SigningResponse(Intent data) {
         super(data);
@@ -39,22 +41,40 @@ public class SigningResponse extends Response {
     }
 
     public SigningResponse(byte[] signature) {
+        this(signature, null, null);
+    }
+
+    public SigningResponse(byte[] signature, String signingKeyId, String tokenSerial) {
         super();
         mSignature = signature;
+        mSigningKeyId = signingKeyId;
+        mTokenSerial = tokenSerial;
     }
 
     @Override
     protected void getResults(Intent intent) {
         mSignature = intent.getByteArrayExtra(SshAuthenticationApi.EXTRA_SIGNATURE);
+        mSigningKeyId = intent.getStringExtra(SshAuthenticationApi.EXTRA_SIGNING_KEY_ID);
+        mTokenSerial = intent.getStringExtra(SshAuthenticationApi.EXTRA_TOKEN_SERIAL);
     }
 
     @Override
     protected void putResults(Intent intent) {
         intent.putExtra(SshAuthenticationApi.EXTRA_SIGNATURE, mSignature);
+        intent.putExtra(SshAuthenticationApi.EXTRA_SIGNING_KEY_ID, mSigningKeyId);
+        intent.putExtra(SshAuthenticationApi.EXTRA_TOKEN_SERIAL, mTokenSerial);
     }
 
     public byte[] getSignature() {
         return mSignature;
+    }
+
+    public String getSigningKeyId() {
+        return mSigningKeyId;
+    }
+
+    public String getTokenSerial() {
+        return mTokenSerial;
     }
 
 }

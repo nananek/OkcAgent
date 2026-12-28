@@ -1,0 +1,34 @@
+package org.ddosolitary.okcagent.ssh
+
+object SshAgentPolicy {
+	fun sortIdentitiesByLastUsed(
+		identities: List<SshIdentity>,
+		lastUsed: Map<String, Long>,
+		lruEnabled: Boolean
+	): List<SshIdentity> {
+		if (!lruEnabled) return identities
+		val indexed = identities.withIndex()
+		val used = indexed
+			.filter { lastUsed.containsKey(it.value.keyId) }
+			.sortedWith(
+				compareByDescending<IndexedValue<SshIdentity>> { lastUsed.getValue(it.value.keyId) }
+					.thenBy { it.index }
+			)
+		val unused = indexed.filterNot { lastUsed.containsKey(it.value.keyId) }
+		return (used + unused).map { it.value }
+	}
+
+	fun updateLastUsed(
+		lastUsed: Map<String, Long>,
+		keyId: String,
+		timestamp: Long
+	): Map<String, Long> {
+		if (keyId.isBlank()) return lastUsed
+		return lastUsed + (keyId to timestamp)
+	}
+
+	fun formatIdentityDescription(description: String, tokenSerial: String): String {
+		val serial = tokenSerial.trim()
+		return if (serial.isEmpty()) description else "$description (YubiKey $serial)"
+	}
+}

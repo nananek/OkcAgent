@@ -63,10 +63,8 @@ class SshAgentService : AgentService() {
 						Log.w(LOG_TAG, "Invalid SSH public key for ${key.id}: ${e.message}")
 						continue
 					}
-					identities.add(SshIdentity(key.id, publicKey, key.description))
-				}
-				val publicKeys = identities.map {
-					SshPublicKeyInfo(it.publicKey, it.description.toByteArray(Charsets.UTF_8))
+					val description = SshAgentPolicy.formatIdentityDescription(key.description, key.tokenSerial)
+					identities.add(SshIdentity(key.id, publicKey, description, key.tokenSerial))
 				}
 				while (true) {
 					val req = try {
@@ -78,6 +76,14 @@ class SshAgentService : AgentService() {
 					} ?: break
 					val resMsg = when (req.type) {
 						SshAgentMessage.SSH_AGENTC_REQUEST_IDENTITIES -> {
+							val sortedIdentities = SshAgentPolicy.sortIdentitiesByLastUsed(
+								identities,
+								SshSettings.getKeyLastUsed(this),
+								SshSettings.isLruSortEnabled(this)
+							)
+							val publicKeys = sortedIdentities.map {
+								SshPublicKeyInfo(it.publicKey, it.description.toByteArray(Charsets.UTF_8))
+							}
 							SshAgentMessage(
 								SshAgentMessage.SSH_AGENT_IDENTITIES_ANSWER,
 								SshIdentitiesResponse(publicKeys).toBytes()
@@ -95,17 +101,40 @@ class SshAgentService : AgentService() {
 							if (keyId == null) {
 								SshAgentMessage(SshAgentMessage.SSH_AGENT_FAILURE, null)
 							} else {
+								val keyInfo = migratedKeys.firstOrNull { it.id == keyId }
+								val pendingDetail = buildString {
+									append(keyInfo?.description?.takeIf { it.isNotBlank() } ?: keyId)
+									val serial = keyInfo?.tokenSerial.orEmpty().trim()
+									if (serial.isNotEmpty()) {
+										append('\n')
+										append(getString(R.string.text_yubikey_serial, serial))
+									}
+								}
 								val resIntent = callApi(
 									executeApi,
 									SigningRequest(signReq.data, keyId, signReq.flags).toIntent(),
 									port,
-									null
+									null,
+									PendingRequestNotification(pendingDetail, true)
 								)
 								if (resIntent != null) {
-									SshAgentMessage(
-										SshAgentMessage.SSH_AGENT_SIGN_RESPONSE,
-										SshSignResponse(SigningResponse(resIntent).signature).toBytes()
-									)
+									val signingResponse = SigningResponse(resIntent)
+									val signature = signingResponse.signature
+									if (signature == null) {
+										Log.w(LOG_TAG, "Missing signature in signing response for $keyId")
+										SshAgentMessage(SshAgentMessage.SSH_AGENT_FAILURE, null)
+									} else {
+										signingResponse.tokenSerial?.let {
+											SshSettings.setLastTokenSerial(this, it)
+										}
+										val usedKeyId = signingResponse.signingKeyId
+											?.trim()?.takeIf { it.isNotEmpty() } ?: keyId
+										SshSettings.recordKeyUsed(this, usedKeyId)
+										SshAgentMessage(
+											SshAgentMessage.SSH_AGENT_SIGN_RESPONSE,
+											SshSignResponse(signature).toBytes()
+										)
+									}
 								} else null
 							}
 						}
