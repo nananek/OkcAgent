@@ -53,6 +53,8 @@ public class SshAuthenticationApi {
      *
      * returned extras:
      * byte[]        EXTRA_SIGNATURE
+     * String        EXTRA_SIGNING_KEY_ID (optional, id of the subkey that actually signed)
+     * String        EXTRA_TOKEN_SERIAL (optional, serial of the token that signed)
      *
      * Note: for EdDSA the hash algorithm is ignored, PureEdDSA has to be implemented
      */
@@ -60,6 +62,8 @@ public class SshAuthenticationApi {
     public static final String EXTRA_CHALLENGE = "challenge";
     public static final String EXTRA_HASH_ALGORITHM = "hash_algorithm";
     public static final String EXTRA_SIGNATURE = "signature";
+    public static final String EXTRA_SIGNING_KEY_ID = "signing_key_id";
+    public static final String EXTRA_TOKEN_SERIAL = "token_serial";
 
     /* hash algorithms used in signature generation */
     public static final int SHA1 = 0;
@@ -119,10 +123,12 @@ public class SshAuthenticationApi {
      * returned extras:
      * String[]      EXTRA_KEY_IDS (authentication subkey ids, most recent first)
      * String[]      EXTRA_KEY_DESCRIPTIONS (descriptions in the same order as EXTRA_KEY_IDS)
+     * String[]      EXTRA_KEY_TOKEN_SERIALS (token serials in the same order as EXTRA_KEY_IDS, empty when unknown)
      */
     public static final String ACTION_GET_AUTH_KEYS = "org.openintents.ssh.action.GET_AUTH_KEYS";
     public static final String EXTRA_KEY_IDS = "key_ids";
     public static final String EXTRA_KEY_DESCRIPTIONS = "key_descriptions";
+    public static final String EXTRA_KEY_TOKEN_SERIALS = "key_token_serials";
 
     /**
      * ACTION_GET_SSH_PUBLIC_KEY

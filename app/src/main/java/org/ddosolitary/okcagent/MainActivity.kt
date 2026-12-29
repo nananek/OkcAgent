@@ -32,11 +32,13 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
+import com.google.android.material.switchmaterial.SwitchMaterial
 import org.ddosolitary.okcagent.gpg.GpgApi
 import org.ddosolitary.okcagent.ssh.SshApi
 import org.ddosolitary.okcagent.ssh.SshAuthKeys
 import org.ddosolitary.okcagent.ssh.SshKeyExpansion
 import org.ddosolitary.okcagent.ssh.SshKeyInfo
+import org.ddosolitary.okcagent.ssh.SshSettings
 import org.openintents.openpgp.OpenPgpError
 import org.openintents.openpgp.util.OpenPgpApi
 import org.openintents.openpgp.util.OpenPgpApi.ACTION_GET_SIGN_KEY_ID
@@ -76,7 +78,14 @@ class MainActivity : AppCompatActivity() {
 				button.visibility = View.GONE
 				button.setOnClickListener(null)
 			} else {
-				textView.text = keys[position].description
+				val key = keys[position]
+				val serial = key.tokenSerial.trim()
+				textView.text = if (serial.isEmpty()) {
+					key.description
+				} else {
+					key.description + "\n" +
+						holder.view.context.getString(R.string.text_yubikey_serial, serial)
+				}
 				button.visibility = View.VISIBLE
 				button.setOnClickListener {
 					keys.removeAt(holder.bindingAdapterPosition)
@@ -251,6 +260,13 @@ class MainActivity : AppCompatActivity() {
 			textGpg.setText(R.string.text_no_gpg_key)
 		} else {
 			textGpg.text = getString(R.string.text_has_gpg_key).format(gpgKeyId)
+		}
+
+		findViewById<SwitchMaterial>(R.id.switch_ssh_lru_sort).apply {
+			isChecked = SshSettings.isLruSortEnabled(this@MainActivity)
+			setOnCheckedChangeListener { _, checked ->
+				SshSettings.setLruSortEnabled(this@MainActivity, checked)
+			}
 		}
 
 		if (savedInstanceState == null) {

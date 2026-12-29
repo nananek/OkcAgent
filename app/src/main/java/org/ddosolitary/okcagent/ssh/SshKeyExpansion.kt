@@ -1,6 +1,11 @@
 package org.ddosolitary.okcagent.ssh
 
-data class SshIdentity(val keyId: String, val publicKey: ByteArray, val description: String = "")
+data class SshIdentity(
+	val keyId: String,
+	val publicKey: ByteArray,
+	val description: String = "",
+	val tokenSerial: String = ""
+)
 
 object SshKeyExpansion {
 	/**
@@ -13,8 +18,18 @@ object SshKeyExpansion {
 		val seen = mutableSetOf<String>()
 		for (key in keys) {
 			val fetched = fetchAuthKeys(key.id)
-			if (fetched.isNullOrEmpty() || fetched.any { it.id == key.id }) {
-				if (seen.add(key.id)) result.add(key)
+			val fetchedSelf = fetched?.firstOrNull { it.id == key.id }
+			if (fetched.isNullOrEmpty() || fetchedSelf != null) {
+				if (seen.add(key.id)) {
+					result.add(
+						if (fetchedSelf == null) key else key.copy(
+							description = fetchedSelf.description.takeIf { it.isNotBlank() }
+								?: key.description,
+							tokenSerial = fetchedSelf.tokenSerial.takeIf { it.isNotBlank() }
+								?: key.tokenSerial
+						)
+					)
+				}
 			} else {
 				for (subkey in fetched) {
 					if (subkey.id.isNotBlank() && seen.add(subkey.id)) result.add(subkey)
@@ -32,7 +47,11 @@ object SshKeyExpansion {
 		return usable.ifEmpty { listOf(selected) }
 	}
 
-	fun fromAuthKeys(keyIds: List<String>?, descriptions: List<String>?): List<SshKeyInfo>? {
+	fun fromAuthKeys(
+		keyIds: List<String>?,
+		descriptions: List<String>?,
+		tokenSerials: List<String>? = null
+	): List<SshKeyInfo>? {
 		if (keyIds == null) return null
 		val result = mutableListOf<SshKeyInfo>()
 		val seen = mutableSetOf<String>()
@@ -40,7 +59,8 @@ object SshKeyExpansion {
 			val id = keyIds[i].takeIf { it.isNotBlank() } ?: continue
 			if (!seen.add(id)) continue
 			val description = descriptions?.getOrNull(i)?.takeIf { it.isNotBlank() } ?: id
-			result.add(SshKeyInfo(id, description))
+			val tokenSerial = tokenSerials?.getOrNull(i)?.takeIf { it.isNotBlank() } ?: ""
+			result.add(SshKeyInfo(id, description, tokenSerial))
 		}
 		return result.ifEmpty { null }
 	}

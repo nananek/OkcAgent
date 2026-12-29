@@ -25,6 +25,7 @@ public class AuthKeysResponse extends Response {
 
     private String[] mKeyIds;
     private String[] mKeyDescriptions;
+    private String[] mKeyTokenSerials;
 
     public AuthKeysResponse(Intent data) {
         super(data);
@@ -39,21 +40,28 @@ public class AuthKeysResponse extends Response {
     }
 
     public AuthKeysResponse(String[] keyIds, String[] keyDescriptions) {
+        this(keyIds, keyDescriptions, null);
+    }
+
+    public AuthKeysResponse(String[] keyIds, String[] keyDescriptions, String[] keyTokenSerials) {
         super();
         mKeyIds = keyIds;
         mKeyDescriptions = keyDescriptions;
+        mKeyTokenSerials = keyTokenSerials;
     }
 
     @Override
     protected void getResults(Intent intent) {
         mKeyIds = intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_IDS);
         mKeyDescriptions = intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_DESCRIPTIONS);
+        mKeyTokenSerials = intent.getStringArrayExtra(SshAuthenticationApi.EXTRA_KEY_TOKEN_SERIALS);
     }
 
     @Override
     protected void putResults(Intent intent) {
         intent.putExtra(SshAuthenticationApi.EXTRA_KEY_IDS, mKeyIds);
         intent.putExtra(SshAuthenticationApi.EXTRA_KEY_DESCRIPTIONS, mKeyDescriptions);
+        intent.putExtra(SshAuthenticationApi.EXTRA_KEY_TOKEN_SERIALS, mKeyTokenSerials);
     }
 
     public String[] getKeyIds() {
@@ -62,5 +70,9 @@ public class AuthKeysResponse extends Response {
 
     public String[] getKeyDescriptions() {
         return mKeyDescriptions;
+    }
+
+    public String[] getKeyTokenSerials() {
+        return mKeyTokenSerials;
     }
 }

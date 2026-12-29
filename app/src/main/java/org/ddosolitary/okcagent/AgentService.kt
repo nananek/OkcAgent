@@ -8,9 +8,12 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.IntentCompat
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.concurrent.thread
 
 abstract class AgentService : Service() {
@@ -22,8 +25,11 @@ abstract class AgentService : Service() {
 		private const val RESULT_CODE_USER_INTERACTION_REQUIRED = 2
 		private const val ACTION_RESULT_CALLBACK = "org.ddosolitary.okcagent.action.RESULT_CALLBACK"
 		private const val ACTION_TERMINATE_SERVICE = "org.ddosolitary.okcagent.action.TERMINATE_SERVICE"
+		private const val ACTION_SKIP_REQUEST = "org.ddosolitary.okcagent.action.SKIP_REQUEST"
 		private const val EXTRA_RESULT_CODE = "result_code"
 		private const val EXTRA_PENDING_INTENT = "intent"
+		private const val EXTRA_PENDING_TOKEN = "org.ddosolitary.okcagent.extra.PENDING_TOKEN"
+		private const val SKIP_REQUEST_CODE_OFFSET = 100000
 
 		val lockObj = Object()
 	}
@@ -31,8 +37,14 @@ abstract class AgentService : Service() {
 	private class NullableIntentHolder(val intent: Intent?)
 	private class ThreadContext(val thread: Thread, val queue: ArrayBlockingQueue<NullableIntentHolder>)
 	class StreamStatus(var exception: Exception?)
+	protected data class PendingRequestNotification(
+		val content: String? = null,
+		val allowSkip: Boolean = false
+	)
 
 	private val threadMap = mutableMapOf<Int, ThreadContext>()
+	private val pendingTokens = ConcurrentHashMap<Int, Long>()
+	private val pendingTokenCounter = AtomicLong()
 	private var exited = false
 
 	private fun checkServiceExit() {
@@ -52,7 +64,13 @@ abstract class AgentService : Service() {
 
 	protected abstract fun runAgent(port: Int, intent: Intent)
 
-	protected fun callApi(executeApi: (Intent) -> Intent?, req: Intent, port: Int, stat: StreamStatus?): Intent? {
+	protected fun callApi(
+		executeApi: (Intent) -> Intent?,
+		req: Intent,
+		port: Int,
+		stat: StreamStatus?,
+		pendingNotification: PendingRequestNotification? = null
+	): Intent? {
 		var reqIntent = req
 		while (true) {
 			val resIntent = synchronized(lockObj) {
@@ -62,6 +80,8 @@ abstract class AgentService : Service() {
 			when (resIntent.getIntExtra(EXTRA_RESULT_CODE, RESULT_CODE_ERROR)) {
 				RESULT_CODE_SUCCESS -> return resIntent
 				RESULT_CODE_USER_INTERACTION_REQUIRED -> {
+					val pendingToken = pendingTokenCounter.incrementAndGet()
+					pendingTokens[port] = pendingToken
 					val runnerIntent = Intent(this, IntentRunnerActivity::class.java).apply {
 						action = IntentRunnerActivity.ACTION_RUN_PENDING_INTENT
 						flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -74,38 +94,56 @@ abstract class AgentService : Service() {
 							Intent(this@AgentService, this@AgentService.javaClass).apply {
 								action = ACTION_RESULT_CALLBACK
 								putExtra(EXTRA_PROXY_PORT, port)
+								putExtra(EXTRA_PENDING_TOKEN, pendingToken)
 							}
 						)
 					}
+					val defaultContent = getString(R.string.notification_auth_content)
+					val content = pendingNotification?.content ?: defaultContent
+					val bigText = if (pendingNotification?.content != null) {
+						"${pendingNotification.content}\n$defaultContent"
+					} else defaultContent
+					val builder = NotificationCompat.Builder(this, getString(R.string.channel_id_auth))
+						.setPriority(NotificationCompat.PRIORITY_HIGH)
+						.setSmallIcon(R.drawable.ic_key)
+						.setContentTitle(getString(R.string.notification_auth_title))
+						.setContentText(content)
+						.setStyle(NotificationCompat.BigTextStyle().bigText(bigText))
+						.setAutoCancel(true)
+						.setOngoing(true)
+					val pendingFlags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
 					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-						val pi = PendingIntent.getActivity(
+						val pi = PendingIntent.getActivity(this, port, runnerIntent, pendingFlags)
+						builder.setContentIntent(pi)
+					}
+					if (pendingNotification?.allowSkip == true) {
+						val skipIntent = Intent(this, this@AgentService.javaClass).apply {
+							action = ACTION_SKIP_REQUEST
+							putExtra(EXTRA_PROXY_PORT, port)
+							putExtra(EXTRA_PENDING_TOKEN, pendingToken)
+						}
+						val skipPi = PendingIntent.getService(
 							this,
-							port,
-							runnerIntent,
-							PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+							port + SKIP_REQUEST_CODE_OFFSET,
+							skipIntent,
+							pendingFlags
 						)
-						val notification = NotificationCompat.Builder(this, getString(R.string.channel_id_auth))
-							.setPriority(NotificationCompat.PRIORITY_HIGH)
-							.setSmallIcon(R.drawable.ic_key)
-							.setContentTitle(getString(R.string.notification_auth_title))
-							.setContentText(getString(R.string.notification_auth_content))
-							.setStyle(
-								NotificationCompat.BigTextStyle().bigText(
-									getString(R.string.notification_auth_content)
-								)
-							)
-							.setAutoCancel(true)
-							.setOngoing(true)
-							.setContentIntent(pi)
-							.build()
-						(getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager).notify(
-							port,
-							notification
-						)
+						builder.addAction(R.drawable.ic_cross, getString(R.string.action_skip), skipPi)
+					}
+					val notification = builder.build()
+					val notificationManager =
+						getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+					if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+						notificationManager.notify(port, notification)
 					} else {
+						if (pendingNotification?.allowSkip == true) {
+							notificationManager.notify(port, notification)
+						}
 						startActivity(runnerIntent)
 					}
-					reqIntent = threadMap[port]!!.queue.take().intent ?: return null
+					val holder = threadMap[port]!!.queue.take()
+					if (pendingTokens[port] == pendingToken) pendingTokens.remove(port)
+					reqIntent = holder.intent ?: return null
 				}
 				RESULT_CODE_ERROR -> {
 					showError(this, getErrorMessage(resIntent) ?: getString(R.string.error_api))
@@ -167,11 +205,33 @@ abstract class AgentService : Service() {
 					)
 				} else checkServiceExit()
 			}
-			ACTION_RESULT_CALLBACK -> threadMap[port]?.queue?.put(
-				NullableIntentHolder(
-					IntentCompat.getParcelableExtra(intent, IntentRunnerActivity.EXTRA_RESULT_INTENT, Intent::class.java)
-				)
-			) ?: checkServiceExit()
+			ACTION_RESULT_CALLBACK -> {
+				val token = intent.getLongExtra(EXTRA_PENDING_TOKEN, -1L)
+				val ctx = threadMap[port]
+				if (ctx != null && pendingTokens[port] == token) {
+					NotificationManagerCompat.from(this).cancel(port)
+					ctx.queue.offer(
+						NullableIntentHolder(
+							IntentCompat.getParcelableExtra(
+								intent,
+								IntentRunnerActivity.EXTRA_RESULT_INTENT,
+								Intent::class.java
+							)
+						)
+					)
+				} else if (ctx == null) {
+					checkServiceExit()
+				}
+			}
+			ACTION_SKIP_REQUEST -> {
+				val token = intent.getLongExtra(EXTRA_PENDING_TOKEN, -1L)
+				val ctx = threadMap[port]
+				if (ctx != null && pendingTokens[port] == token) {
+					pendingTokens.remove(port)
+					ctx.queue.offer(NullableIntentHolder(null))
+					NotificationManagerCompat.from(this).cancel(port)
+				}
+			}
 			ACTION_TERMINATE_SERVICE -> stopSelf()
 		}
 		return START_NOT_STICKY

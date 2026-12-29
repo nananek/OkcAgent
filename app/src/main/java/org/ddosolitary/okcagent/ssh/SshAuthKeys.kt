@@ -16,7 +16,8 @@ object SshAuthKeys {
 		if (response.resultCode != SshAuthenticationApi.RESULT_CODE_SUCCESS) return null
 		return SshKeyExpansion.fromAuthKeys(
 			response.keyIds?.toList(),
-			response.keyDescriptions?.toList()
+			response.keyDescriptions?.toList(),
+			response.keyTokenSerials?.toList()
 		)
 	}
 }
