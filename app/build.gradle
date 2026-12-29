@@ -11,8 +11,8 @@ android {
 		applicationId "org.ddosolitary.okcagent"
 		minSdk rootProject.ext.minSdk
 		targetSdk rootProject.ext.targetSdk
-		versionCode 15
-		versionName "0.4.4"
+		versionCode 16
+		versionName "0.4.5"
 	}
 
 	// Release signing is configured only when the keystore is provided through the environment
