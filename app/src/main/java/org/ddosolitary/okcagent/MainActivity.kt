@@ -81,9 +81,9 @@ class MainActivity : AppCompatActivity() {
 				textView.text = holder.view.context.getString(R.string.text_no_ssh_key)
 				textView.contentDescription = null
 				textView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+				textView.setOnClickListener(null)
 				textView.isClickable = false
 				textView.isFocusable = false
-				textView.setOnClickListener(null)
 				button.visibility = View.GONE
 				button.setOnClickListener(null)
 			} else {
