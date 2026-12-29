@@ -71,11 +71,20 @@ class SshKeyExpansionTest {
 		val keys = SshKeyInfo.decode(legacy)
 		assertEquals(listOf(SshKeyInfo("1234567890", "Legacy Master Key")), keys)
 		assertEquals(listOf(""), keys.map { it.tokenSerial })
+		assertEquals(listOf(""), keys.map { it.nickname })
 	}
 
 	@Test
 	fun `json roundtrip keeps token serial`() {
 		val keys = listOf(SshKeyInfo("1111111111", "Key (AAAA1111)", "36870798"))
+		assertEquals(keys, SshKeyInfo.decode(SshKeyInfo.encode(keys)))
+	}
+
+	@Test
+	fun `json roundtrip keeps nickname`() {
+		val keys = listOf(
+			SshKeyInfo("1111111111", "Key (AAAA1111)", "36870798", "YubiKey #1 123")
+		)
 		assertEquals(keys, SshKeyInfo.decode(SshKeyInfo.encode(keys)))
 	}
 

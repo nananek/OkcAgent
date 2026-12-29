@@ -7,7 +7,12 @@ import kotlinx.serialization.json.Json
 import org.ddosolitary.okcagent.R
 
 @Serializable
-data class SshKeyInfo(val id: String, val description: String = "", val tokenSerial: String = "") {
+data class SshKeyInfo(
+	val id: String,
+	val description: String = "",
+	val tokenSerial: String = "",
+	val nickname: String = ""
+) {
 	companion object {
 		private val json = Json { ignoreUnknownKeys = true }
 

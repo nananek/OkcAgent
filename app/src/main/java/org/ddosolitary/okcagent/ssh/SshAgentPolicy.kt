@@ -27,8 +27,13 @@ object SshAgentPolicy {
 		return lastUsed + (keyId to timestamp)
 	}
 
-	fun formatIdentityDescription(description: String, tokenSerial: String): String {
+	fun formatIdentityDescription(
+		description: String,
+		tokenSerial: String,
+		nickname: String = ""
+	): String {
 		val serial = tokenSerial.trim()
-		return if (serial.isEmpty()) description else "$description (YubiKey $serial)"
+		val name = nickname.trim().ifEmpty { description }
+		return if (serial.isEmpty()) name else "$name (YubiKey $serial)"
 	}
 }

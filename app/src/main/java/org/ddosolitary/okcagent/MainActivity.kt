@@ -15,6 +15,8 @@ import android.os.PowerManager
 import android.provider.Settings
 import android.view.*
 import android.widget.Button
+import android.widget.EditText
+import android.widget.FrameLayout
 import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.TextView
@@ -58,6 +60,7 @@ class MainActivity : AppCompatActivity() {
 	private class SshKeyListAdaptor(
 		private val touchHelper: ItemTouchHelper,
 		var keys: MutableList<SshKeyInfo>,
+		private val onEditNickname: (SshKeyInfo) -> Unit,
 	) : RecyclerView.Adapter<SshKeyViewHolder>() {
 
 		override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): SshKeyViewHolder {
@@ -75,17 +78,25 @@ class MainActivity : AppCompatActivity() {
 			val button = holder.view.findViewById<ImageButton>(R.id.button_remove)
 			if (keys.size == 0) {
 				textView.text = holder.view.context.getString(R.string.text_no_ssh_key)
+				textView.setOnClickListener(null)
 				button.visibility = View.GONE
 				button.setOnClickListener(null)
 			} else {
 				val key = keys[position]
 				val serial = key.tokenSerial.trim()
-				textView.text = if (serial.isEmpty()) {
-					key.description
-				} else {
-					key.description + "\n" +
-						holder.view.context.getString(R.string.text_yubikey_serial, serial)
+				val nickname = key.nickname.trim()
+				textView.text = buildString {
+					if (nickname.isNotEmpty()) {
+						append(nickname)
+						append('\n')
+					}
+					append(key.description)
+					if (serial.isNotEmpty()) {
+						append('\n')
+						append(holder.view.context.getString(R.string.text_yubikey_serial, serial))
+					}
 				}
+				textView.setOnClickListener { onEditNickname(key) }
 				button.visibility = View.VISIBLE
 				button.setOnClickListener {
 					keys.removeAt(holder.bindingAdapterPosition)
@@ -247,7 +258,11 @@ class MainActivity : AppCompatActivity() {
 
 			override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {}
 		})
-		adaptor = SshKeyListAdaptor(touchHelper, SshKeyInfo.load(this).toMutableList())
+		adaptor = SshKeyListAdaptor(
+			touchHelper,
+			SshKeyInfo.load(this).toMutableList(),
+			::showEditNicknameDialog
+		)
 		findViewById<RecyclerView>(R.id.recycler_ssh_keys).apply {
 			layoutManager = LinearLayoutManager(this@MainActivity)
 			adapter = adaptor
@@ -272,6 +287,40 @@ class MainActivity : AppCompatActivity() {
 		if (savedInstanceState == null) {
 			requestNotificationPermission()
 		}
+	}
+
+	private fun showEditNicknameDialog(key: SshKeyInfo) {
+		val input = EditText(this).apply {
+			setText(key.nickname)
+			hint = getString(R.string.hint_ssh_key_nickname)
+			isSingleLine = true
+		}
+		val horizontal = resources.getDimensionPixelSize(R.dimen.padding)
+		val vertical = resources.getDimensionPixelSize(R.dimen.margin)
+		val container = FrameLayout(this).apply {
+			setPadding(horizontal, vertical, horizontal, 0)
+			addView(
+				input,
+				FrameLayout.LayoutParams(
+					ViewGroup.LayoutParams.MATCH_PARENT,
+					ViewGroup.LayoutParams.WRAP_CONTENT
+				)
+			)
+		}
+		MaterialAlertDialogBuilder(this)
+			.setTitle(R.string.dialog_ssh_key_nickname)
+			.setView(container)
+			.setPositiveButton(R.string.button_save) { _, _ ->
+				val position = adaptor.keys.indexOfFirst { it.id == key.id }
+				if (position < 0) return@setPositiveButton
+				adaptor.keys[position] = adaptor.keys[position].copy(
+					nickname = input.text.toString().trim()
+				)
+				SshKeyInfo.save(adaptor.keys, this)
+				adaptor.notifyItemChanged(position)
+			}
+			.setNegativeButton(android.R.string.cancel, null)
+			.show()
 	}
 
 	private fun needsNotificationPermission(): Boolean =

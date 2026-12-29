@@ -51,6 +51,42 @@ class SshAgentPolicyTest {
 	}
 
 	@Test
+	fun `identity description uses nickname instead of description and keeps token serial`() {
+		assertEquals(
+			"YubiKey #1 123 (YubiKey 36870338)",
+			SshAgentPolicy.formatIdentityDescription(
+				"Master Key (AAAA1111)",
+				"36870338",
+				"YubiKey #1 123"
+			)
+		)
+		assertEquals(
+			"YubiKey #1 123",
+			SshAgentPolicy.formatIdentityDescription(
+				"Master Key (AAAA1111)",
+				"",
+				"YubiKey #1 123"
+			)
+		)
+	}
+
+	@Test
+	fun `blank nickname keeps original identity description`() {
+		assertEquals(
+			"Master Key (AAAA1111) (YubiKey 36870338)",
+			SshAgentPolicy.formatIdentityDescription(
+				"Master Key (AAAA1111)",
+				"36870338",
+				"  "
+			)
+		)
+		assertEquals(
+			"Master Key (AAAA1111)",
+			SshAgentPolicy.formatIdentityDescription("Master Key (AAAA1111)", "", " ")
+		)
+	}
+
+	@Test
 	fun `identity description includes token serial only when known`() {
 		assertEquals(
 			"Master Key (AAAA1111) (YubiKey 36870338)",
