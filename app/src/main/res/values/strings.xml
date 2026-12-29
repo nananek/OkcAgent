@@ -8,6 +8,7 @@
 	<string name="button_install">Install Now</string>
 	<string name="button_ok">OK</string>
 	<string name="button_remove">Remove</string>
+	<string name="button_save">保存</string>
 	<string name="button_termux_copy">Copy &amp; open Termux</string>
 	<string name="button_termux_run">Run in Termux</string>
 	<string name="button_termux_setup">Set up Termux</string>
@@ -15,6 +16,7 @@
 	<string name="channel_auth">Authorization requests</string>
 	<string name="channel_error">Errors</string>
 	<string name="channel_service">Agent services</string>
+	<string name="dialog_ssh_key_nickname">SSH 鍵の通称</string>
 	<string name="error_api">Error occurred when invoking crypto provider.</string>
 	<string name="error_connect">Error occurred when connecting to the crypto provider. This app requires the OpenKeychain app to function properly. Please make sure that OpenKeychain has been installed on your device.</string>
 	<string name="error_duplicate_ssh_key">The key has already been added.</string>
@@ -27,6 +29,7 @@
 	<string name="error_invalid_status_fd" tools:ignore="TypographyDashes">Only writing status to stderr (--status-fd=2) is supported.</string>
 	<string name="error_option">Invalid option: <xliff:g>%s</xliff:g></string>
 	<string name="error_required_option">Required option \"<xliff:g>%s</xliff:g>\" is not found</string>
+	<string name="hint_ssh_key_nickname">通称（空で解除）</string>
 	<string name="img_drag_handle">Drag handle</string>
 	<string name="msg_decryption_result">Decryption result: <xliff:g>%s</xliff:g></string>
 	<string name="msg_option_ignored">The option \"<xliff:g>%s</xliff:g>\" is not supported and thus ignored</string>
@@ -40,6 +43,7 @@
 	<string name="notification_gpg_title">GPG Agent Service</string>
 	<string name="notification_ssh_content">Serving SSH agent requests&#8230;</string>
 	<string name="notification_ssh_title">SSH Agent Service</string>
+	<string name="text_edit_ssh_key_nickname">通称を編集: <xliff:g>%s</xliff:g></string>
 	<string name="text_error">Error</string>
 	<string name="text_battery_optimized">Battery optimization is enabled for this app. Android may then refuse to start the agent when okc-ssh-agent or okc-gpg call it from the terminal.</string>
 	<string name="text_has_gpg_key">GPG key selected: 0x<xliff:g>%016X</xliff:g></string>

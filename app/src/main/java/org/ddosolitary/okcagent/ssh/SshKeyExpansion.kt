@@ -32,7 +32,12 @@ object SshKeyExpansion {
 				}
 			} else {
 				for (subkey in fetched) {
-					if (subkey.id.isNotBlank() && seen.add(subkey.id)) result.add(subkey)
+					if (subkey.id.isNotBlank() && seen.add(subkey.id)) {
+						result.add(
+							if (key.nickname.isNotBlank()) subkey.copy(nickname = key.nickname)
+							else subkey
+						)
+					}
 				}
 			}
 		}

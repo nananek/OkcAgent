@@ -63,7 +63,11 @@ class SshAgentService : AgentService() {
 						Log.w(LOG_TAG, "Invalid SSH public key for ${key.id}: ${e.message}")
 						continue
 					}
-					val description = SshAgentPolicy.formatIdentityDescription(key.description, key.tokenSerial)
+					val description = SshAgentPolicy.formatIdentityDescription(
+						key.description,
+						key.tokenSerial,
+						key.nickname
+					)
 					identities.add(SshIdentity(key.id, publicKey, description, key.tokenSerial))
 				}
 				while (true) {
@@ -103,7 +107,11 @@ class SshAgentService : AgentService() {
 							} else {
 								val keyInfo = migratedKeys.firstOrNull { it.id == keyId }
 								val pendingDetail = buildString {
-									append(keyInfo?.description?.takeIf { it.isNotBlank() } ?: keyId)
+									val nickname = SshAgentPolicy.normalizeNickname(keyInfo?.nickname.orEmpty())
+									val keyName = nickname.takeIf { it.isNotEmpty() }
+										?: keyInfo?.description?.takeIf { it.isNotBlank() }
+										?: keyId
+									append(keyName)
 									val serial = keyInfo?.tokenSerial.orEmpty().trim()
 									if (serial.isNotEmpty()) {
 										append('\n')
