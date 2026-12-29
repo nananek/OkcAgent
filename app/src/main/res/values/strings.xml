@@ -43,6 +43,7 @@
 	<string name="notification_gpg_title">GPG Agent Service</string>
 	<string name="notification_ssh_content">Serving SSH agent requests&#8230;</string>
 	<string name="notification_ssh_title">SSH Agent Service</string>
+	<string name="text_edit_ssh_key_nickname">通称を編集: <xliff:g>%s</xliff:g></string>
 	<string name="text_error">Error</string>
 	<string name="text_battery_optimized">Battery optimization is enabled for this app. Android may then refuse to start the agent when okc-ssh-agent or okc-gpg call it from the terminal.</string>
 	<string name="text_has_gpg_key">GPG key selected: 0x<xliff:g>%016X</xliff:g></string>

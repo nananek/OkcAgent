@@ -27,13 +27,28 @@ object SshAgentPolicy {
 		return lastUsed + (keyId to timestamp)
 	}
 
+	fun normalizeNickname(nickname: String): String = buildString {
+		var pendingSpace = false
+		for (ch in nickname) {
+			if (ch.isWhitespace() || ch.isISOControl()) {
+				if (isNotEmpty()) pendingSpace = true
+			} else {
+				if (pendingSpace) {
+					append(' ')
+					pendingSpace = false
+				}
+				append(ch)
+			}
+		}
+	}
+
 	fun formatIdentityDescription(
 		description: String,
 		tokenSerial: String,
 		nickname: String = ""
 	): String {
 		val serial = tokenSerial.trim()
-		val name = nickname.trim().ifEmpty { description }
+		val name = normalizeNickname(nickname).ifEmpty { description }
 		return if (serial.isEmpty()) name else "$name (YubiKey $serial)"
 	}
 }

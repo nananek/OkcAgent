@@ -51,6 +51,19 @@ class SshAgentPolicyTest {
 	}
 
 	@Test
+	fun `nickname normalization trims and replaces whitespace and control characters`() {
+		assertEquals(
+			"YubiKey #1 123",
+			SshAgentPolicy.normalizeNickname("  YubiKey\n#1\t123  ")
+		)
+		assertEquals(
+			"YubiKey #1 123",
+			SshAgentPolicy.normalizeNickname("YubiKey \r\n\t\u0000 #1 123")
+		)
+		assertEquals("", SshAgentPolicy.normalizeNickname(" \n\t\u0007 "))
+	}
+
+	@Test
 	fun `identity description uses nickname instead of description and keeps token serial`() {
 		assertEquals(
 			"YubiKey #1 123 (YubiKey 36870338)",

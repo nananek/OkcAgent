@@ -36,6 +36,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.switchmaterial.SwitchMaterial
 import org.ddosolitary.okcagent.gpg.GpgApi
+import org.ddosolitary.okcagent.ssh.SshAgentPolicy
 import org.ddosolitary.okcagent.ssh.SshApi
 import org.ddosolitary.okcagent.ssh.SshAuthKeys
 import org.ddosolitary.okcagent.ssh.SshKeyExpansion
@@ -78,14 +79,18 @@ class MainActivity : AppCompatActivity() {
 			val button = holder.view.findViewById<ImageButton>(R.id.button_remove)
 			if (keys.size == 0) {
 				textView.text = holder.view.context.getString(R.string.text_no_ssh_key)
+				textView.contentDescription = null
+				textView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
+				textView.isClickable = false
+				textView.isFocusable = false
 				textView.setOnClickListener(null)
 				button.visibility = View.GONE
 				button.setOnClickListener(null)
 			} else {
 				val key = keys[position]
 				val serial = key.tokenSerial.trim()
-				val nickname = key.nickname.trim()
-				textView.text = buildString {
+				val nickname = SshAgentPolicy.normalizeNickname(key.nickname)
+				val displayText = buildString {
 					if (nickname.isNotEmpty()) {
 						append(nickname)
 						append('\n')
@@ -96,6 +101,14 @@ class MainActivity : AppCompatActivity() {
 						append(holder.view.context.getString(R.string.text_yubikey_serial, serial))
 					}
 				}
+				textView.text = displayText
+				textView.contentDescription = holder.view.context.getString(
+					R.string.text_edit_ssh_key_nickname,
+					displayText
+				)
+				textView.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_edit, 0)
+				textView.isClickable = true
+				textView.isFocusable = true
 				textView.setOnClickListener { onEditNickname(key) }
 				button.visibility = View.VISIBLE
 				button.setOnClickListener {
@@ -291,7 +304,7 @@ class MainActivity : AppCompatActivity() {
 
 	private fun showEditNicknameDialog(key: SshKeyInfo) {
 		val input = EditText(this).apply {
-			setText(key.nickname)
+			setText(SshAgentPolicy.normalizeNickname(key.nickname))
 			hint = getString(R.string.hint_ssh_key_nickname)
 			isSingleLine = true
 		}
@@ -314,7 +327,7 @@ class MainActivity : AppCompatActivity() {
 				val position = adaptor.keys.indexOfFirst { it.id == key.id }
 				if (position < 0) return@setPositiveButton
 				adaptor.keys[position] = adaptor.keys[position].copy(
-					nickname = input.text.toString().trim()
+					nickname = SshAgentPolicy.normalizeNickname(input.text.toString())
 				)
 				SshKeyInfo.save(adaptor.keys, this)
 				adaptor.notifyItemChanged(position)

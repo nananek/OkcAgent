@@ -19,6 +19,21 @@ class SshKeyExpansionTest {
 	}
 
 	@Test
+	fun `master nickname is inherited by expanded auth subkeys`() {
+		val namedMaster = master.copy(nickname = "YubiKey #1 123")
+		val expanded = SshKeyExpansion.expand(listOf(namedMaster)) { id ->
+			if (id == master.id) listOf(auth1, auth2) else null
+		}
+		assertEquals(
+			listOf(
+				auth1.copy(nickname = "YubiKey #1 123"),
+				auth2.copy(nickname = "YubiKey #1 123")
+			),
+			expanded
+		)
+	}
+
+	@Test
 	fun `existing auth subkey entries are not duplicated`() {
 		val expanded = SshKeyExpansion.expand(listOf(master, auth1)) { _ ->
 			listOf(auth1, auth2)

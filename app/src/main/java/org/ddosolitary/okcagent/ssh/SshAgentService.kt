@@ -107,7 +107,8 @@ class SshAgentService : AgentService() {
 							} else {
 								val keyInfo = migratedKeys.firstOrNull { it.id == keyId }
 								val pendingDetail = buildString {
-									val keyName = keyInfo?.nickname?.takeIf { it.isNotBlank() }
+									val nickname = SshAgentPolicy.normalizeNickname(keyInfo?.nickname.orEmpty())
+									val keyName = nickname.takeIf { it.isNotEmpty() }
 										?: keyInfo?.description?.takeIf { it.isNotBlank() }
 										?: keyId
 									append(keyName)
