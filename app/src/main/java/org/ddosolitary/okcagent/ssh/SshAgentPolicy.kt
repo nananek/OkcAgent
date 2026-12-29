@@ -49,6 +49,6 @@ object SshAgentPolicy {
 	): String {
 		val serial = tokenSerial.trim()
 		val name = normalizeNickname(nickname).ifEmpty { description }
-		return if (serial.isEmpty()) name else "$name (YubiKey $serial)"
+		return if (serial.isEmpty()) name else "$name (シリアル $serial)"
 	}
 }

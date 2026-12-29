@@ -115,7 +115,7 @@ class SshAgentService : AgentService() {
 									val serial = keyInfo?.tokenSerial.orEmpty().trim()
 									if (serial.isNotEmpty()) {
 										append('\n')
-										append(getString(R.string.text_yubikey_serial, serial))
+										append(getString(R.string.text_token_serial, serial))
 									}
 								}
 								val resIntent = callApi(

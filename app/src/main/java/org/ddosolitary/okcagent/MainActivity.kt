@@ -98,7 +98,7 @@ class MainActivity : AppCompatActivity() {
 					append(key.description)
 					if (serial.isNotEmpty()) {
 						append('\n')
-						append(holder.view.context.getString(R.string.text_yubikey_serial, serial))
+						append(holder.view.context.getString(R.string.text_token_serial, serial))
 					}
 				}
 				textView.text = displayText
